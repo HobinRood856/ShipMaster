@@ -2,6 +2,12 @@
 
 All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-27
+
+### Fixed
+- Centered the **ShipMaster (ناخدا)** helm wheel logo across adaptive launcher icons, legacy mipmaps, in-app mark, and README previews (removed edge-pixel offset artifact and aligned scale with sibling Ship apps).
+- Replaced deprecated `Icons.Outlined.Send` with `Icons.AutoMirrored.Outlined.Send` in Settings.
+
 ## [1.0.0] - 2026-12-27
 
 ### Added

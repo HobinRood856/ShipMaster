@@ -22,10 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Send
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -261,7 +261,7 @@ fun SettingsScreen(
             Text(strings.madeByLabel, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = palette.textPrimary)
 
             SocialLinkRow(
-              icon = Icons.Outlined.Send,
+              icon = Icons.AutoMirrored.Outlined.Send,
               title = strings.telegramLabel,
               subtitle = "@hobin_rood",
               onClick = { openExternalUrl("https://t.me/hobin_rood") },
