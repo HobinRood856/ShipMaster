@@ -13,3 +13,4 @@ All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](
 - **Reports Studio**: Plan vs Actual adherence score & dual subject comparison bars, daily adherence trend, Time entries + Jalali CSV/XLSX export, and Weekly/Monthly/Yearly heatmaps.
 - **10 Responsive Glance Widgets**: Dynamic `WidgetTypography` scaling so fonts, timers, and charts grow larger and stay crisp at every resize span.
 - **Brand Identity & First-Run Experience**: ShipMaster / ناخدا helm wheel logo, animated steering intro (~1.65s), bilingual first-run language picker (English / فارسی), and Hobin Rood contact card in Settings.
+- **Open-Source Readiness**: MIT License, `CONTRIBUTING.md`, GitHub issue templates, and GitHub Actions CI workflow.

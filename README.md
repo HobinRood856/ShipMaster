@@ -9,6 +9,13 @@
 </p>
 
 <p align="center">
+  <img src="https://img.shields.io/badge/version-1.0.0-09090B?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/license-MIT-09090B?style=flat-square" alt="MIT License" />
+  <img src="https://img.shields.io/badge/platform-Android%208.0%2B-09090B?style=flat-square" alt="Android 8.0+" />
+  <img src="https://img.shields.io/badge/language-Kotlin%20%2F%20Compose-09090B?style=flat-square" alt="Kotlin / Jetpack Compose" />
+</p>
+
+<p align="center">
   <a href="https://t.me/hobin_rood">Telegram (@hobin_rood)</a> ·
   <a href="https://github.com/HobinRood856">GitHub (HobinRood856)</a>
 </p>
@@ -60,6 +67,12 @@ This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH
 - **زمان تخمینی اختیاری برای زیرتودوها** و نمایش درصد پلن‌شده و انجام‌شده
 - **۱۰ ویجت واکنش‌گرا** با فونت‌های بزرگ و خوانا هنگام تغییر اندازه
 - **اینترو انیمیشنی سکان کشتی** و انتخاب زبان انگلیسی/فارسی در اولین اجرا
+
+## 🤝 Contributing & License
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Released under the [MIT License](LICENSE) © 2026 **Hobin Rood**.
 
 ---
 
