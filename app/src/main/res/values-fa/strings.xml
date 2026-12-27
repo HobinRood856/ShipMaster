@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ناخدا</string>
+    <string name="widget_planner_today_name">برنامه امروز</string>
+    <string name="widget_planner_today_desc">زمان‌بندی امروز و وضعیت اجرا در مقایسه با پلن</string>
+    <string name="widget_job_timer_name">تایمر موضوع</string>
+    <string name="widget_job_timer_desc">شروع، توقف و پایان سریع تایمر با نمایشگر خوانا</string>
+    <string name="widget_work_chart_name">نمودار زمان کار</string>
+    <string name="widget_work_chart_desc">نمودار روزانه، هفتگی و ماهانه با رنگ هر موضوع</string>
+    <string name="widget_todo_list_name">لیست کارها</string>
+    <string name="widget_todo_list_desc">تسک‌ها و فیلتر دلخواه با تیک سریع و فونت بزرگ</string>
+    <string name="widget_category_boxes_name">جعبه‌های موضوعی</string>
+    <string name="widget_category_boxes_desc">نمای کلی دسته‌بندی‌ها با رنگ اختصاصی هر موضوع</string>
+    <string name="widget_daily_checkin_name">ثبت عادت‌های امروز</string>
+    <string name="widget_daily_checkin_desc">تیک سریع و پیشرفت امروز عادت‌ها</string>
+    <string name="widget_habit_focus_name">تمرکز روی یک عادت</string>
+    <string name="widget_habit_focus_desc">حلقه پیشرفت و هیت‌مپ کوچک یک عادت</string>
+    <string name="widget_weekly_report_name">گزارش هفتگی</string>
+    <string name="widget_weekly_report_desc">ماتریس هفتگی عادت‌ها و کارها</string>
+    <string name="widget_monthly_report_name">تقویم ماهانه</string>
+    <string name="widget_monthly_report_desc">هیت‌مپ ماهانه شمسی با خوانایی بالا</string>
+    <string name="widget_yearly_heatmap_name">نمای سالانه</string>
+    <string name="widget_yearly_heatmap_desc">شبکه فعالیت سالانه شبیه گیت‌هاب</string>
+</resources>

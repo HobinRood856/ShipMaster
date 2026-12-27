@@ -1,0 +1,756 @@
+package com.shipmaster.app.ui.tasks
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarBorder
+import androidx.compose.material.icons.outlined.SubdirectoryArrowRight
+import androidx.compose.material.icons.outlined.SwapVert
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.shipmaster.app.data.db.CategoryEntity
+import com.shipmaster.app.data.db.SubjectLogoType
+import com.shipmaster.app.data.db.SubTodoEntity
+import com.shipmaster.app.data.db.TodoTaskEntity
+import com.shipmaster.app.data.prefs.TodoViewType
+import com.shipmaster.app.domain.filter.TodoBundle
+import com.shipmaster.app.domain.filter.TodoFilterEngine
+import com.shipmaster.app.domain.filter.TodoSectionKey
+import com.shipmaster.app.domain.jalali.JalaliCalendar
+import com.shipmaster.app.domain.planner.SubTodoProgress
+import com.shipmaster.app.ui.components.CategoryLogo
+import com.shipmaster.app.ui.components.MonochromePillSegmentBar
+import com.shipmaster.app.ui.components.SubjectEditorSheet
+import com.shipmaster.app.ui.i18n.LocalStrings
+import com.shipmaster.app.ui.theme.LocalShipMasterPalette
+import com.shipmaster.app.ui.theme.onSubjectColor
+import com.shipmaster.app.ui.theme.subjectColor
+import com.shipmaster.app.ui.theme.subjectSoftColor
+
+@Composable
+fun TasksScreen(
+  uiState: TasksUiState,
+  onOpenSettings: () -> Unit,
+  onJumpToTimer: () -> Unit,
+  onJumpToPlanner: () -> Unit,
+  onSelectView: (TodoViewType, Long?) -> Unit,
+  onToggleShowCompleted: (Boolean) -> Unit,
+  onCycleSort: () -> Unit,
+  onAddCategory: (String, Long, SubjectLogoType, String?, String?) -> Unit,
+  onUpdateCategory: (CategoryEntity, String, Long, SubjectLogoType, String?, String?) -> Unit,
+  onDeleteCategory: (Long) -> Unit,
+  onAddTodo: (String, String, Long, Long?, Int?, Boolean) -> Unit,
+  onUpdateTodo: (TodoTaskEntity, String, String, Long, Long?, Int?, Boolean) -> Unit,
+  onToggleTodo: (TodoTaskEntity) -> Unit,
+  onDeleteTodo: (Long) -> Unit,
+  onClearCompleted: () -> Unit,
+  onAddSubtodo: (Long, String, Int?) -> Unit,
+  onToggleSubtodo: (SubTodoEntity) -> Unit,
+  onDeleteSubtodo: (Long) -> Unit,
+  onStartTimerForTarget: (CategoryEntity, Long, Long?) -> Unit,
+  contentPadding: PaddingValues,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalShipMasterPalette.current
+  val strings = LocalStrings.current
+
+  var subTab by rememberSaveable { mutableIntStateOf(0) } // 0 = Tasks, 1 = Subjects
+  var showCategoryEditor by remember { mutableStateOf(false) }
+  var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
+  var showTodoEditor by remember { mutableStateOf(false) }
+  var editingTodo by remember { mutableStateOf<TodoTaskEntity?>(null) }
+
+  LazyColumn(
+    modifier = modifier
+      .fillMaxSize()
+      .background(palette.background),
+    contentPadding = PaddingValues(
+      top = contentPadding.calculateTopPadding() + 12.dp,
+      bottom = contentPadding.calculateBottomPadding() + 28.dp,
+    ),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
+  ) {
+    item(key = "header") {
+      Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(strings.tasksTitle, style = MaterialTheme.typography.headlineLarge, color = palette.textPrimary)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+          IconButton(onClick = onOpenSettings, modifier = Modifier.size(40.dp)) {
+            Icon(Icons.Outlined.Settings, contentDescription = strings.settingsTitle, tint = palette.textSecondary)
+          }
+          Surface(
+            shape = CircleShape,
+            color = palette.monoPrimary,
+            modifier = Modifier.size(42.dp).clip(CircleShape).clickable {
+              if (subTab == 1 || uiState.activeCategories.isEmpty()) {
+                editingCategory = null
+                showCategoryEditor = true
+              } else {
+                editingTodo = null
+                showTodoEditor = true
+              }
+            },
+          ) {
+            Icon(Icons.Outlined.Add, contentDescription = strings.add, tint = palette.onMonoPrimary, modifier = Modifier.padding(10.dp))
+          }
+        }
+      }
+    }
+
+    item(key = "segment") {
+      MonochromePillSegmentBar(
+        options = listOf(strings.segmentTasksList, strings.segmentCategories),
+        selectedIndex = subTab,
+        onSelect = { subTab = it },
+        modifier = Modifier.padding(horizontal = 20.dp),
+      )
+    }
+
+    if (subTab == 0) {
+      // View filter pills
+      item(key = "views") {
+        val views = listOf(TodoViewType.TODAY, TodoViewType.ALL, TodoViewType.UPCOMING, TodoViewType.NO_TIME, TodoViewType.IMPORTANT, TodoViewType.COMPLETED)
+        LazyRow(
+          contentPadding = PaddingValues(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          items(views) { vt ->
+            val selected = uiState.viewType == vt
+            Surface(
+              shape = RoundedCornerShape(100.dp),
+              color = if (selected) palette.monoPrimary else palette.surface,
+              border = BorderStroke(1.dp, if (selected) palette.monoPrimary else palette.border),
+              modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { onSelectView(vt, null) },
+            ) {
+              Text(
+                strings.viewLabel(vt),
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium),
+                color = if (selected) palette.onMonoPrimary else palette.textSecondary,
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+              )
+            }
+          }
+          items(uiState.activeCategories, key = { "cat_${it.id}" }) { cat ->
+            val selected = uiState.viewType == TodoViewType.CATEGORY && uiState.filterCategoryId == cat.id
+            val c = subjectColor(cat.colorArgb, palette.isDark)
+            Surface(
+              shape = RoundedCornerShape(100.dp),
+              color = if (selected) subjectSoftColor(cat.colorArgb, palette.isDark) else palette.surface,
+              border = BorderStroke(1.dp, if (selected) c else palette.border),
+              modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { onSelectView(TodoViewType.CATEGORY, cat.id) },
+            ) {
+              Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+              ) {
+                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
+                Text(cat.name, style = MaterialTheme.typography.labelMedium, color = if (selected) c else palette.textSecondary)
+              }
+            }
+          }
+        }
+      }
+
+      // Summary & quick sort bar
+      item(key = "summary_bar") {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            "${strings.formatInt(uiState.filtered.completedCount)}/${strings.formatInt(uiState.filtered.totalCount)}",
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = palette.textSecondary,
+          )
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+              shape = RoundedCornerShape(100.dp),
+              color = palette.surface,
+              border = BorderStroke(1.dp, palette.border),
+              modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable(onClick = onCycleSort),
+            ) {
+              Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(Icons.Outlined.SwapVert, contentDescription = null, tint = palette.textSecondary, modifier = Modifier.size(14.dp))
+                Text(strings.sortLabel(uiState.sortMode), style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+              }
+            }
+            IconButton(onClick = { onToggleShowCompleted(!uiState.showCompleted) }, modifier = Modifier.size(32.dp)) {
+              Icon(
+                imageVector = if (uiState.showCompleted) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                contentDescription = null,
+                tint = palette.textSecondary,
+                modifier = Modifier.size(18.dp),
+              )
+            }
+          }
+        }
+      }
+
+      if (uiState.activeCategories.isEmpty()) {
+        item(key = "no_cats") {
+          Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = palette.surface,
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          ) {
+            Column(
+              modifier = Modifier.padding(24.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+              Text(strings.noCategoriesYet, style = MaterialTheme.typography.bodyMedium, color = palette.textMuted)
+              Button(
+                onClick = { editingCategory = null; showCategoryEditor = true },
+                shape = RoundedCornerShape(100.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.monoPrimary, contentColor = palette.onMonoPrimary),
+              ) {
+                Text(strings.addCategory)
+              }
+            }
+          }
+        }
+      } else if (uiState.filtered.sections.isEmpty()) {
+        item(key = "empty_todos") {
+          Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = palette.surface,
+            border = BorderStroke(1.dp, palette.border),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          ) {
+            Text(strings.noTodosHere, style = MaterialTheme.typography.bodyMedium, color = palette.textMuted, modifier = Modifier.padding(22.dp))
+          }
+        }
+      } else {
+        uiState.filtered.sections.forEach { section ->
+          item(key = "sec_${section.key}") {
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              val secTitle = when (section.key) {
+                TodoSectionKey.OVERDUE -> strings.sectionOverdue
+                TodoSectionKey.TODAY -> strings.sectionToday
+                TodoSectionKey.TOMORROW -> strings.sectionTomorrow
+                TodoSectionKey.UPCOMING -> strings.sectionUpcoming
+                TodoSectionKey.NO_TIME -> strings.sectionNoTime
+                TodoSectionKey.COMPLETED -> strings.sectionCompleted
+              }
+              Text(
+                "$secTitle (${strings.formatInt(section.items.size)})",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (section.key == TodoSectionKey.OVERDUE) palette.danger else palette.textSecondary,
+              )
+              if (section.key == TodoSectionKey.COMPLETED) {
+                TextButton(onClick = onClearCompleted) {
+                  Text(strings.clearCompleted, style = MaterialTheme.typography.labelSmall, color = palette.danger)
+                }
+              }
+            }
+          }
+          items(section.items, key = { "todo_${it.item.id}" }) { bundle ->
+            TodoBundleCard(
+              bundle = bundle,
+              todayEpochDay = uiState.todayEpochDay,
+              subTodoProgressMap = uiState.subTodoProgressMap,
+              onToggleTodo = { onToggleTodo(bundle.item) },
+              onEditTodo = { editingTodo = bundle.item; showTodoEditor = true },
+              onAddSubtodo = { title, est -> onAddSubtodo(bundle.item.id, title, est) },
+              onToggleSubtodo = onToggleSubtodo,
+              onDeleteSubtodo = onDeleteSubtodo,
+              onStartTimer = { subId ->
+                onStartTimerForTarget(bundle.category, bundle.item.id, subId)
+                onJumpToTimer()
+              },
+              onSchedule = onJumpToPlanner,
+              modifier = Modifier.padding(horizontal = 20.dp),
+            )
+          }
+        }
+      }
+    } else {
+      // Unified Subjects / Categories Boxes
+      val rows = uiState.activeCategories.chunked(2)
+      items(rows, key = { "pair_${it.first().id}" }) { pair ->
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          pair.forEach { cat ->
+            val pending = uiState.pendingCountByCat[cat.id] ?: 0
+            val mins = uiState.totalMinutesByCat[cat.id] ?: 0
+            val c = subjectColor(cat.colorArgb, palette.isDark)
+            Surface(
+              shape = RoundedCornerShape(22.dp),
+              color = subjectSoftColor(cat.colorArgb, palette.isDark),
+              border = BorderStroke(1.dp, c.copy(alpha = 0.35f)),
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(22.dp))
+                .clickable {
+                  onSelectView(TodoViewType.CATEGORY, cat.id)
+                  subTab = 0
+                },
+            ) {
+              Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  CategoryLogo(category = cat, size = 38.dp)
+                  IconButton(
+                    onClick = { editingCategory = cat; showCategoryEditor = true },
+                    modifier = Modifier.size(30.dp),
+                  ) {
+                    Icon(Icons.Outlined.Edit, contentDescription = strings.edit, tint = c, modifier = Modifier.size(16.dp))
+                  }
+                }
+                Text(cat.name, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                  Text(
+                    "${strings.formatInt(pending)} ${if (strings.isPersian) "مانده" else "open"}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = c,
+                  )
+                  if (mins > 0) {
+                    Text(
+                      JalaliCalendar.formatMinutesShort(mins, strings.isPersian),
+                      style = MaterialTheme.typography.labelSmall,
+                      color = palette.textSecondary,
+                    )
+                  }
+                }
+              }
+            }
+          }
+          if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+        }
+      }
+    }
+  }
+
+  if (showCategoryEditor) {
+    val existing = editingCategory
+    SubjectEditorSheet(
+      title = if (existing != null) strings.edit else strings.addCategory,
+      isHabit = false,
+      initialName = existing?.name.orEmpty(),
+      initialColorArgb = existing?.colorArgb ?: com.shipmaster.app.domain.color.SubjectColorPalette.defaultCategoryColorArgb,
+      initialLogoType = existing?.logoType ?: SubjectLogoType.ICON,
+      initialIconKey = existing?.iconKey ?: "work",
+      initialImagePath = existing?.imagePath,
+      isEditing = existing != null,
+      onSave = { name, color, logo, iconKey, imagePath, _, _ ->
+        if (existing != null) onUpdateCategory(existing, name, color, logo, iconKey, imagePath)
+        else onAddCategory(name, color, logo, iconKey, imagePath)
+        showCategoryEditor = false
+      },
+      onDelete = existing?.let { cat -> { onDeleteCategory(cat.id); showCategoryEditor = false } },
+      onDismiss = { showCategoryEditor = false },
+    )
+  }
+
+  if (showTodoEditor && uiState.activeCategories.isNotEmpty()) {
+    val existing = editingTodo
+    TodoEditorSheet(
+      categories = uiState.activeCategories,
+      initialTodo = existing,
+      defaultCategoryId = uiState.filterCategoryId ?: uiState.activeCategories.first().id,
+      defaultDueDay = when (uiState.viewType) {
+        TodoViewType.TODAY -> uiState.todayEpochDay
+        TodoViewType.UPCOMING -> uiState.todayEpochDay + 1L
+        else -> null
+      },
+      onSave = { title, note, catId, dueDay, dueMin, imp ->
+        if (existing != null) onUpdateTodo(existing, title, note, catId, dueDay, dueMin, imp)
+        else onAddTodo(title, note, catId, dueDay, dueMin, imp)
+        showTodoEditor = false
+      },
+      onDelete = existing?.let { t -> { onDeleteTodo(t.id); showTodoEditor = false } },
+      onDismiss = { showTodoEditor = false },
+    )
+  }
+}
+
+@Composable
+private fun TodoBundleCard(
+  bundle: TodoBundle,
+  todayEpochDay: Long,
+  subTodoProgressMap: Map<Long, SubTodoProgress>,
+  onToggleTodo: () -> Unit,
+  onEditTodo: () -> Unit,
+  onAddSubtodo: (String, Int?) -> Unit,
+  onToggleSubtodo: (SubTodoEntity) -> Unit,
+  onDeleteSubtodo: (Long) -> Unit,
+  onStartTimer: (Long?) -> Unit,
+  onSchedule: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val palette = LocalShipMasterPalette.current
+  val strings = LocalStrings.current
+  val todo = bundle.item
+  val cat = bundle.category
+  val catColor = subjectColor(cat.colorArgb, palette.isDark)
+  val isOverdue = TodoFilterEngine.isOverdue(todo, todayEpochDay)
+
+  var showAddSub by remember(todo.id) { mutableStateOf(false) }
+  var subTitle by remember(todo.id) { mutableStateOf("") }
+  var subEst by remember(todo.id) { mutableStateOf("") }
+
+  Surface(
+    shape = RoundedCornerShape(20.dp),
+    color = if (todo.isCompleted) palette.surfaceSubtle.copy(alpha = 0.7f) else palette.surface,
+    border = BorderStroke(1.dp, palette.border),
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clickable(onClick = onEditTodo)
+          .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(if (todo.isCompleted) catColor else Color.Transparent)
+            .border(2.dp, catColor, CircleShape)
+            .clickable(onClick = onToggleTodo),
+          contentAlignment = Alignment.Center,
+        ) {
+          if (todo.isCompleted) {
+            Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(catColor), modifier = Modifier.size(15.dp))
+          }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+          Text(
+            text = todo.title,
+            style = MaterialTheme.typography.bodyLarge.copy(
+              fontWeight = FontWeight.Medium,
+              textDecoration = if (todo.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+            ),
+            color = if (todo.isCompleted) palette.textMuted else palette.textPrimary,
+          )
+          val meta = listOfNotNull(
+            cat.name,
+            todo.dueEpochDay?.let { JalaliCalendar.formatRelativeDate(it, todayEpochDay, strings.isPersian) },
+            if (bundle.subtodos.isNotEmpty()) {
+              "${strings.formatInt(bundle.subtodos.count { it.isCompleted })}/${strings.formatInt(bundle.subtodos.size)}"
+            } else null,
+          ).joinToString(" · ")
+          Text(meta, style = MaterialTheme.typography.labelSmall, color = if (isOverdue) palette.danger else catColor)
+        }
+        if (todo.isImportant) {
+          Icon(Icons.Outlined.Star, contentDescription = null, tint = catColor, modifier = Modifier.size(18.dp))
+        }
+        IconButton(onClick = { showAddSub = !showAddSub }, modifier = Modifier.size(30.dp)) {
+          Icon(Icons.Outlined.Add, contentDescription = strings.addSubtodo, tint = palette.textSecondary, modifier = Modifier.size(18.dp))
+        }
+        if (!todo.isCompleted) {
+          IconButton(onClick = { onStartTimer(null) }, modifier = Modifier.size(30.dp)) {
+            Icon(Icons.Outlined.PlayArrow, contentDescription = strings.startWork, tint = catColor, modifier = Modifier.size(18.dp))
+          }
+        }
+      }
+
+      if (bundle.subtodos.isNotEmpty() || showAddSub) {
+        HorizontalDivider(color = palette.border)
+        Column(
+          modifier = Modifier.padding(start = 18.dp, end = 12.dp, top = 8.dp, bottom = 10.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+          bundle.subtodos.forEach { sub ->
+            val prog = subTodoProgressMap[sub.id]
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+              Row(
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { onToggleSubtodo(sub) }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                Icon(Icons.Outlined.SubdirectoryArrowRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(14.dp))
+                Box(
+                  modifier = Modifier
+                    .size(19.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (sub.isCompleted) catColor else Color.Transparent)
+                    .border(1.5.dp, catColor, RoundedCornerShape(6.dp)),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  if (sub.isCompleted) Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(catColor), modifier = Modifier.size(12.dp))
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    sub.title,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                      textDecoration = if (sub.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                    ),
+                    color = if (sub.isCompleted) palette.textMuted else palette.textPrimary,
+                  )
+                  if (prog != null && (prog.hasEstimate || prog.actualMinutes > 0 || prog.plannedMinutes > 0)) {
+                    val info = if (prog.hasEstimate) {
+                      "${JalaliCalendar.formatMinutesShort(prog.actualMinutes, strings.isPersian)} / ${JalaliCalendar.formatMinutesShort(prog.estimatedMinutes!!, strings.isPersian)} (${strings.formatInt(prog.actualPercent)}٪) · پلن ${strings.formatInt(prog.plannedPercent)}٪"
+                        .let { if (strings.isPersian) it else "${prog.actualMinutes}/${prog.estimatedMinutes}m (${prog.actualPercent}%) · Plan ${prog.plannedPercent}%" }
+                    } else {
+                      "${JalaliCalendar.formatMinutesShort(prog.actualMinutes, strings.isPersian)} / پلن ${JalaliCalendar.formatMinutesShort(prog.plannedMinutes, strings.isPersian)}"
+                        .let { if (strings.isPersian) it else "${prog.actualMinutes}m · Plan ${prog.plannedMinutes}m" }
+                    }
+                    Text(info, style = MaterialTheme.typography.labelSmall, color = catColor)
+                  }
+                }
+                if (!sub.isCompleted) {
+                  IconButton(onClick = { onStartTimer(sub.id) }, modifier = Modifier.size(26.dp)) {
+                    Icon(Icons.Outlined.PlayArrow, contentDescription = strings.startWork, tint = catColor, modifier = Modifier.size(16.dp))
+                  }
+                }
+                IconButton(onClick = { onDeleteSubtodo(sub.id) }, modifier = Modifier.size(24.dp)) {
+                  Icon(Icons.Outlined.Close, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(14.dp))
+                }
+              }
+              if (prog != null && prog.hasEstimate) {
+                Box(
+                  modifier = Modifier.fillMaxWidth().padding(start = 48.dp, end = 8.dp).height(4.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty),
+                ) {
+                  if (prog.plannedMinutes > 0) {
+                    Box(modifier = Modifier.fillMaxWidth(prog.plannedRatio.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor.copy(alpha = 0.28f)))
+                  }
+                  if (prog.actualMinutes > 0) {
+                    Box(modifier = Modifier.fillMaxWidth(prog.actualRatio.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor))
+                  }
+                }
+              }
+            }
+          }
+
+          AnimatedVisibility(visible = showAddSub) {
+            Row(
+              modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              OutlinedTextField(
+                value = subTitle,
+                onValueChange = { subTitle = it },
+                placeholder = { Text(strings.addSubtodo, color = palette.textMuted) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = palette.monoPrimary, unfocusedBorderColor = palette.border),
+                modifier = Modifier.weight(1f),
+              )
+              OutlinedTextField(
+                value = subEst,
+                onValueChange = { subEst = it.filter(Char::isDigit).take(4) },
+                placeholder = { Text(if (strings.isPersian) "دقیقه" else "min", color = palette.textMuted) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = palette.monoPrimary, unfocusedBorderColor = palette.border),
+                modifier = Modifier.width(72.dp),
+              )
+              Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = palette.monoPrimary,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable {
+                  if (subTitle.trim().isNotEmpty()) {
+                    onAddSubtodo(subTitle, subEst.toIntOrNull())
+                    subTitle = ""
+                    subEst = ""
+                    showAddSub = false
+                  }
+                },
+              ) {
+                Icon(Icons.Outlined.Add, contentDescription = null, tint = palette.onMonoPrimary, modifier = Modifier.padding(12.dp))
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TodoEditorSheet(
+  categories: List<CategoryEntity>,
+  initialTodo: TodoTaskEntity?,
+  defaultCategoryId: Long,
+  defaultDueDay: Long?,
+  onSave: (String, String, Long, Long?, Int?, Boolean) -> Unit,
+  onDelete: (() -> Unit)?,
+  onDismiss: () -> Unit,
+) {
+  val palette = LocalShipMasterPalette.current
+  val strings = LocalStrings.current
+  val today = JalaliCalendar.todayEpochDay()
+
+  var title by remember { mutableStateOf(initialTodo?.title.orEmpty()) }
+  var note by remember { mutableStateOf(initialTodo?.note.orEmpty()) }
+  var categoryId by remember { mutableStateOf(initialTodo?.categoryId ?: defaultCategoryId) }
+  var dueDay by remember { mutableStateOf(initialTodo?.dueEpochDay ?: defaultDueDay) }
+  var isImportant by remember { mutableStateOf(initialTodo?.isImportant ?: false) }
+
+  ModalBottomSheet(
+    onDismissRequest = onDismiss,
+    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    containerColor = palette.surface,
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .imePadding()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp)
+        .padding(bottom = 28.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+      Text(if (initialTodo != null) strings.edit else strings.addTodo, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
+
+      OutlinedTextField(
+        value = title,
+        onValueChange = { title = it },
+        label = { Text(if (strings.isPersian) "عنوان کار" else "Task title") },
+        singleLine = true,
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = palette.monoPrimary, unfocusedBorderColor = palette.border),
+        modifier = Modifier.fillMaxWidth(),
+      )
+
+      LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(categories, key = { it.id }) { cat ->
+          val selected = cat.id == categoryId
+          val c = subjectColor(cat.colorArgb, palette.isDark)
+          Surface(
+            shape = RoundedCornerShape(100.dp),
+            color = if (selected) subjectSoftColor(cat.colorArgb, palette.isDark) else palette.surfaceSubtle,
+            border = BorderStroke(1.dp, if (selected) c else palette.border),
+            modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { categoryId = cat.id },
+          ) {
+            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(c))
+              Text(cat.name, style = MaterialTheme.typography.labelMedium, color = if (selected) c else palette.textSecondary)
+            }
+          }
+        }
+      }
+
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(
+          (if (strings.isPersian) "امروز" else "Today") to today,
+          (if (strings.isPersian) "فردا" else "Tomorrow") to (today + 1L),
+          (if (strings.isPersian) "بدون تاریخ" else "No date") to null,
+        ).forEach { (lbl, dayVal) ->
+          val selected = dueDay == dayVal
+          Surface(
+            shape = RoundedCornerShape(100.dp),
+            color = if (selected) palette.monoPrimary else palette.surfaceSubtle,
+            modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { dueDay = dayVal },
+          ) {
+            Text(lbl, style = MaterialTheme.typography.labelMedium, color = if (selected) palette.onMonoPrimary else palette.textSecondary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+          }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+        IconButton(onClick = { isImportant = !isImportant }) {
+          Icon(
+            imageVector = if (isImportant) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+            contentDescription = strings.importantLabel,
+            tint = if (isImportant) palette.textPrimary else palette.textMuted,
+          )
+        }
+      }
+
+      OutlinedTextField(
+        value = note,
+        onValueChange = { note = it },
+        placeholder = { Text(strings.noteHint, color = palette.textMuted) },
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = palette.monoPrimary, unfocusedBorderColor = palette.border),
+        modifier = Modifier.fillMaxWidth(),
+      )
+
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onDelete != null) TextButton(onClick = onDelete) { Text(strings.delete, color = palette.danger) }
+        Spacer(modifier = Modifier.weight(1f))
+        OutlinedButton(onClick = onDismiss, shape = RoundedCornerShape(14.dp)) { Text(strings.cancel, color = palette.textPrimary) }
+        Button(
+          onClick = { if (title.trim().isNotEmpty()) onSave(title, note, categoryId, dueDay, null, isImportant) },
+          enabled = title.trim().isNotEmpty(),
+          shape = RoundedCornerShape(14.dp),
+          colors = ButtonDefaults.buttonColors(containerColor = palette.monoPrimary, contentColor = palette.onMonoPrimary),
+        ) { Text(strings.save) }
+      }
+    }
+  }
+}

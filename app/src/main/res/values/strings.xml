@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShipMaster</string>
+    <string name="widget_planner_today_name">Today\'s Plan</string>
+    <string name="widget_planner_today_desc">Today\'s schedule and plan adherence</string>
+    <string name="widget_job_timer_name">Subject Timer</string>
+    <string name="widget_job_timer_desc">Quick start, pause, and finish focus timer</string>
+    <string name="widget_work_chart_name">Focus Chart</string>
+    <string name="widget_work_chart_desc">Weekly focus bars tinted by subject color</string>
+    <string name="widget_todo_list_name">Task List</string>
+    <string name="widget_todo_list_desc">Filterable tasks with fast check-off and large text</string>
+    <string name="widget_category_boxes_name">Subject Boxes</string>
+    <string name="widget_category_boxes_desc">Overview of all subjects and pending counts</string>
+    <string name="widget_daily_checkin_name">Daily Habits</string>
+    <string name="widget_daily_checkin_desc">Quick check-in and progress for today\'s habits</string>
+    <string name="widget_habit_focus_name">Habit Focus</string>
+    <string name="widget_habit_focus_desc">Progress ring and quick actions for one habit</string>
+    <string name="widget_weekly_report_name">Weekly Report</string>
+    <string name="widget_weekly_report_desc">Weekly heatmap matrix for habits or tasks</string>
+    <string name="widget_monthly_report_name">Monthly Calendar</string>
+    <string name="widget_monthly_report_desc">Monthly activity heatmap with clear typography</string>
+    <string name="widget_yearly_heatmap_name">Yearly Heatmap</string>
+    <string name="widget_yearly_heatmap_desc">Contribution-style yearly activity grid</string>
+</resources>

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".ShipMasterApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ShipMaster">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".service.TimerForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-initiated active work timer and stopwatch tracking" />
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".widget.ShipMasterWidgetConfigActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- 1. Today's Planner Agenda & Timeline -->
+        <receiver
+            android:name=".widget.PlannerTodayWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_planner_today_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/planner_today_widget_info" />
+        </receiver>
+
+        <!-- 2. Subject / Category Timer -->
+        <receiver
+            android:name=".widget.JobTimerWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_job_timer_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/job_timer_widget_info" />
+        </receiver>
+
+        <!-- 3. Work Time Chart -->
+        <receiver
+            android:name=".widget.WorkChartWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_work_chart_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/work_chart_widget_info" />
+        </receiver>
+
+        <!-- 4. Todo List -->
+        <receiver
+            android:name=".widget.TodoListWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_todo_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/todo_list_widget_info" />
+        </receiver>
+
+        <!-- 5. Subject / Category Boxes -->
+        <receiver
+            android:name=".widget.CategoryBoxWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_category_boxes_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/category_boxes_widget_info" />
+        </receiver>
+
+        <!-- 6. Daily Habit Check-in -->
+        <receiver
+            android:name=".widget.DailyCheckInWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_daily_checkin_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_checkin_widget_info" />
+        </receiver>
+
+        <!-- 7. Habit Focus Ring -->
+        <receiver
+            android:name=".widget.HabitFocusWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_habit_focus_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/habit_focus_widget_info" />
+        </receiver>
+
+        <!-- 8. Weekly Heatmap Report -->
+        <receiver
+            android:name=".widget.WeeklyReportWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_weekly_report_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weekly_report_widget_info" />
+        </receiver>
+
+        <!-- 9. Monthly Calendar Heatmap -->
+        <receiver
+            android:name=".widget.MonthlyReportWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_monthly_report_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/monthly_report_widget_info" />
+        </receiver>
+
+        <!-- 10. Yearly Contribution Heatmap -->
+        <receiver
+            android:name=".widget.YearlyHeatmapWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_yearly_heatmap_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/yearly_heatmap_widget_info" />
+        </receiver>
+    </application>
+
+</manifest>
