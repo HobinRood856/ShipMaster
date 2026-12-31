@@ -2,6 +2,16 @@
 
 All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-31
+
+### Added
+- **Custom Jalali Date & Time Picker**: Pick any specific Jalali date (with Gregorian subtitle) and optional time-of-day when creating or editing tasks.
+- **Task Notification Reminders**: Enable notification reminders with preset offsets (at due time, 10m, 30m, 1h, or 1d before) and a real per-channel **Play Sound** toggle (`task_reminders_sound` / `task_reminders_silent`).
+- **Interactive Notification Actions**: Mark tasks as Done or Snooze 10 minutes straight from the notification shade.
+- **Reboot Persistence & Security**: Isolated internal `TaskReminderReceiver` (`exported="false"`) and dedicated `ReminderBootReceiver` for `BOOT_COMPLETED` / `MY_PACKAGE_REPLACED`.
+- **Safe Room v2 Migration**: Added explicit `MIGRATION_1_2` so existing user data is preserved when upgrading.
+- **Unit Tests**: Added `ReminderTimeCalculatorTest` (3 new tests, 11/11 passing).
+
 ## [1.1.0] - 2026-12-31
 
 ### Added

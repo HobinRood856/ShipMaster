@@ -88,6 +88,20 @@ interface TodoTaskDao {
 
   @Query("DELETE FROM todos WHERE isCompleted = 1")
   suspend fun clearAllCompleted()
+
+  @Query("SELECT id FROM todos WHERE isCompleted = 1")
+  suspend fun getCompletedIds(): List<Long>
+
+  @Query(
+    """
+    SELECT * FROM todos
+    WHERE isCompleted = 0
+      AND reminderEnabled = 1
+      AND dueEpochDay IS NOT NULL
+      AND dueMinuteOfDay IS NOT NULL
+    """,
+  )
+  suspend fun getPendingReminderTodos(): List<TodoTaskEntity>
 }
 
 @Dao

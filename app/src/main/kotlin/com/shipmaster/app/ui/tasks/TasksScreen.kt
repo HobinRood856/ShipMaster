@@ -1,5 +1,13 @@
 package com.shipmaster.app.ui.tasks
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,11 +36,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.VolumeOff
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.StarBorder
@@ -52,6 +66,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -66,11 +82,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.shipmaster.app.data.db.CategoryEntity
 import com.shipmaster.app.data.db.SubjectLogoType
 import com.shipmaster.app.data.db.SubTodoEntity
@@ -81,8 +99,12 @@ import com.shipmaster.app.domain.filter.TodoFilterEngine
 import com.shipmaster.app.domain.filter.TodoSectionKey
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.planner.SubTodoProgress
+import com.shipmaster.app.domain.reminder.ReminderTimeCalculator
+import com.shipmaster.app.service.TaskReminderScheduler
 import com.shipmaster.app.ui.components.CategoryLogo
+import com.shipmaster.app.ui.components.JalaliDatePickerDialog
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
+import com.shipmaster.app.ui.components.SingleTimePickerDialog
 import com.shipmaster.app.ui.components.SubjectEditorSheet
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.onboarding.CoachMarkTarget
@@ -104,8 +126,8 @@ fun TasksScreen(
   onAddCategory: (String, Long, SubjectLogoType, String?, String?) -> Unit,
   onUpdateCategory: (CategoryEntity, String, Long, SubjectLogoType, String?, String?) -> Unit,
   onDeleteCategory: (Long) -> Unit,
-  onAddTodo: (String, String, Long, Long?, Int?, Boolean) -> Unit,
-  onUpdateTodo: (TodoTaskEntity, String, String, Long, Long?, Int?, Boolean) -> Unit,
+  onAddTodo: (TodoEditorInput) -> Unit,
+  onUpdateTodo: (TodoTaskEntity, TodoEditorInput) -> Unit,
   onToggleTodo: (TodoTaskEntity) -> Unit,
   onDeleteTodo: (Long) -> Unit,
   onClearCompleted: () -> Unit,
@@ -435,9 +457,9 @@ fun TasksScreen(
         TodoViewType.UPCOMING -> uiState.todayEpochDay + 1L
         else -> null
       },
-      onSave = { title, note, catId, dueDay, dueMin, imp ->
-        if (existing != null) onUpdateTodo(existing, title, note, catId, dueDay, dueMin, imp)
-        else onAddTodo(title, note, catId, dueDay, dueMin, imp)
+      onSave = { input ->
+        if (existing != null) onUpdateTodo(existing, input)
+        else onAddTodo(input)
         showTodoEditor = false
       },
       onDelete = existing?.let { t -> { onDeleteTodo(t.id); showTodoEditor = false } },
@@ -508,14 +530,27 @@ private fun TodoBundleCard(
             ),
             color = if (todo.isCompleted) palette.textMuted else palette.textPrimary,
           )
+          val dueText = todo.dueEpochDay?.let { day ->
+            val dateLabel = JalaliCalendar.formatRelativeDate(day, todayEpochDay, strings.isPersian)
+            val timeLabel = todo.dueMinuteOfDay?.let { JalaliCalendar.formatTime(it, strings.isPersian) }
+            if (timeLabel != null) "$dateLabel · $timeLabel" else dateLabel
+          }
           val meta = listOfNotNull(
             cat.name,
-            todo.dueEpochDay?.let { JalaliCalendar.formatRelativeDate(it, todayEpochDay, strings.isPersian) },
+            dueText,
             if (bundle.subtodos.isNotEmpty()) {
               "${strings.formatInt(bundle.subtodos.count { it.isCompleted })}/${strings.formatInt(bundle.subtodos.size)}"
             } else null,
           ).joinToString(" · ")
           Text(meta, style = MaterialTheme.typography.labelSmall, color = if (isOverdue) palette.danger else catColor)
+        }
+        if (todo.reminderEnabled && !todo.isCompleted && todo.dueEpochDay != null && todo.dueMinuteOfDay != null) {
+          Icon(
+            imageVector = if (todo.reminderSound) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+            contentDescription = null,
+            tint = if (isOverdue) palette.danger else catColor,
+            modifier = Modifier.size(16.dp),
+          )
         }
         if (todo.isImportant) {
           Icon(Icons.Outlined.Star, contentDescription = null, tint = catColor, modifier = Modifier.size(18.dp))
@@ -652,19 +687,69 @@ private fun TodoEditorSheet(
   initialTodo: TodoTaskEntity?,
   defaultCategoryId: Long,
   defaultDueDay: Long?,
-  onSave: (String, String, Long, Long?, Int?, Boolean) -> Unit,
+  onSave: (TodoEditorInput) -> Unit,
   onDelete: (() -> Unit)?,
   onDismiss: () -> Unit,
 ) {
   val palette = LocalShipMasterPalette.current
   val strings = LocalStrings.current
-  val today = JalaliCalendar.todayEpochDay()
+  val context = LocalContext.current
+  val today = remember { JalaliCalendar.todayEpochDay() }
 
   var title by remember { mutableStateOf(initialTodo?.title.orEmpty()) }
   var note by remember { mutableStateOf(initialTodo?.note.orEmpty()) }
   var categoryId by remember { mutableStateOf(initialTodo?.categoryId ?: defaultCategoryId) }
   var dueDay by remember { mutableStateOf(initialTodo?.dueEpochDay ?: defaultDueDay) }
+  var dueMinute by remember { mutableStateOf(initialTodo?.dueMinuteOfDay) }
   var isImportant by remember { mutableStateOf(initialTodo?.isImportant ?: false) }
+  var reminderEnabled by remember { mutableStateOf(initialTodo?.reminderEnabled ?: false) }
+  var reminderOffset by remember { mutableIntStateOf(initialTodo?.reminderOffsetMinutes ?: 0) }
+  var reminderSound by remember { mutableStateOf(initialTodo?.reminderSound ?: true) }
+
+  var showDatePicker by remember { mutableStateOf(false) }
+  var showTimePicker by remember { mutableStateOf(false) }
+  var notificationDenied by remember { mutableStateOf(false) }
+
+  val notifPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    if (granted) {
+      notificationDenied = false
+      reminderEnabled = true
+    } else {
+      notificationDenied = true
+      reminderEnabled = false
+    }
+  }
+
+  fun toggleReminder(enable: Boolean) {
+    if (!enable) {
+      reminderEnabled = false
+      return
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) {
+      notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+      notificationDenied = false
+      reminderEnabled = true
+    }
+  }
+
+  fun defaultSuggestedMinute(): Int {
+    return if (dueDay == today) {
+      val now = JalaliCalendar.currentMinuteOfDay()
+      (((now + 60) / 30) * 30).coerceIn(0, 23 * 60 + 30)
+    } else {
+      9 * 60
+    }
+  }
+
+  val isCustomDate = dueDay != null && dueDay != today && dueDay != (today + 1L)
+  val customDateLabel = if (isCustomDate) {
+    JalaliCalendar.formatShortDate(JalaliCalendar.fromEpochDay(dueDay!!), strings.isPersian)
+  } else {
+    if (strings.isPersian) "انتخاب تاریخ" else "Pick date"
+  }
 
   ModalBottomSheet(
     onDismissRequest = onDismiss,
@@ -680,7 +765,25 @@ private fun TodoEditorSheet(
         .padding(bottom = 28.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      Text(if (initialTodo != null) strings.edit else strings.addTodo, style = MaterialTheme.typography.titleLarge, color = palette.textPrimary)
+      // Title row with Important star toggle
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          if (initialTodo != null) strings.edit else strings.addTodo,
+          style = MaterialTheme.typography.titleLarge,
+          color = palette.textPrimary,
+        )
+        IconButton(onClick = { isImportant = !isImportant }) {
+          Icon(
+            imageVector = if (isImportant) Icons.Outlined.Star else Icons.Outlined.StarBorder,
+            contentDescription = strings.importantLabel,
+            tint = if (isImportant) palette.textPrimary else palette.textMuted,
+          )
+        }
+      }
 
       OutlinedTextField(
         value = title,
@@ -692,6 +795,7 @@ private fun TodoEditorSheet(
         modifier = Modifier.fillMaxWidth(),
       )
 
+      // Subject selector
       LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(categories, key = { it.id }) { cat ->
           val selected = cat.id == categoryId
@@ -710,28 +814,260 @@ private fun TodoEditorSheet(
         }
       }
 
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(
-          (if (strings.isPersian) "امروز" else "Today") to today,
-          (if (strings.isPersian) "فردا" else "Tomorrow") to (today + 1L),
-          (if (strings.isPersian) "بدون تاریخ" else "No date") to null,
-        ).forEach { (lbl, dayVal) ->
-          val selected = dueDay == dayVal
+      // Date selector chips: Today, Tomorrow, Custom Jalali Date, No Date
+      LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        item(key = "today") {
+          DateOptionChip(
+            label = if (strings.isPersian) "امروز" else "Today",
+            selected = dueDay == today,
+            onClick = { dueDay = today },
+          )
+        }
+        item(key = "tomorrow") {
+          DateOptionChip(
+            label = if (strings.isPersian) "فردا" else "Tomorrow",
+            selected = dueDay == (today + 1L),
+            onClick = { dueDay = today + 1L },
+          )
+        }
+        item(key = "custom") {
           Surface(
             shape = RoundedCornerShape(100.dp),
-            color = if (selected) palette.monoPrimary else palette.surfaceSubtle,
-            modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { dueDay = dayVal },
+            color = if (isCustomDate) palette.monoPrimary else palette.surfaceSubtle,
+            border = BorderStroke(1.dp, if (isCustomDate) palette.monoPrimary else palette.border),
+            modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { showDatePicker = true },
           ) {
-            Text(lbl, style = MaterialTheme.typography.labelMedium, color = if (selected) palette.onMonoPrimary else palette.textSecondary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+              Icon(
+                Icons.Outlined.CalendarMonth,
+                contentDescription = null,
+                tint = if (isCustomDate) palette.onMonoPrimary else palette.textSecondary,
+                modifier = Modifier.size(15.dp),
+              )
+              Text(
+                customDateLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isCustomDate) palette.onMonoPrimary else palette.textSecondary,
+              )
+            }
           }
         }
-        Spacer(modifier = Modifier.weight(1f))
-        IconButton(onClick = { isImportant = !isImportant }) {
-          Icon(
-            imageVector = if (isImportant) Icons.Outlined.Star else Icons.Outlined.StarBorder,
-            contentDescription = strings.importantLabel,
-            tint = if (isImportant) palette.textPrimary else palette.textMuted,
+        item(key = "none") {
+          DateOptionChip(
+            label = if (strings.isPersian) "بدون تاریخ" else "No date",
+            selected = dueDay == null,
+            onClick = {
+              dueDay = null
+              dueMinute = null
+              reminderEnabled = false
+            },
           )
+        }
+      }
+
+      // Time of day picker row (available when a date is chosen)
+      AnimatedVisibility(visible = dueDay != null) {
+        Surface(
+          shape = RoundedCornerShape(16.dp),
+          color = palette.surfaceSubtle,
+          border = BorderStroke(1.dp, if (dueMinute != null) palette.borderStrong else palette.border),
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { showTimePicker = true },
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Icon(
+              Icons.Outlined.Schedule,
+              contentDescription = null,
+              tint = if (dueMinute != null) palette.textPrimary else palette.textMuted,
+              modifier = Modifier.size(20.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = if (dueMinute != null) {
+                  val tStr = JalaliCalendar.formatTime(dueMinute!!, strings.isPersian)
+                  if (strings.isPersian) "ساعت $tStr" else "Time: $tStr"
+                } else {
+                  if (strings.isPersian) "افزودن ساعت (اختیاری)" else "Add time (optional)"
+                },
+                style = MaterialTheme.typography.bodyMedium.copy(
+                  fontWeight = if (dueMinute != null) FontWeight.SemiBold else FontWeight.Normal,
+                  fontFeatureSettings = "tnum",
+                ),
+                color = if (dueMinute != null) palette.textPrimary else palette.textSecondary,
+              )
+              if (dueMinute == null) {
+                Text(
+                  text = if (strings.isPersian) "برای تنظیم یادآور نوتیفیکیشن، ساعت را انتخاب کنید" else "Set a time to enable notification reminders",
+                  style = MaterialTheme.typography.labelSmall,
+                  color = palette.textMuted,
+                )
+              }
+            }
+            if (dueMinute != null) {
+              IconButton(
+                onClick = {
+                  dueMinute = null
+                  reminderEnabled = false
+                },
+                modifier = Modifier.size(28.dp),
+              ) {
+                Icon(Icons.Outlined.Close, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(16.dp))
+              }
+            }
+          }
+        }
+      }
+
+      // Notification reminder card (available once date + time are both set)
+      AnimatedVisibility(visible = dueDay != null && dueMinute != null) {
+        Surface(
+          shape = RoundedCornerShape(18.dp),
+          color = palette.surfaceSubtle,
+          border = BorderStroke(1.dp, if (reminderEnabled) palette.borderStrong else palette.border),
+          modifier = Modifier.fillMaxWidth(),
+        ) {
+          Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+              Icon(
+                imageVector = if (reminderEnabled && reminderSound) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff,
+                contentDescription = null,
+                tint = if (reminderEnabled) palette.textPrimary else palette.textMuted,
+                modifier = Modifier.size(20.dp),
+              )
+              Text(
+                text = if (strings.isPersian) "یادآور نوتیفیکیشن" else "Notification reminder",
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = palette.textPrimary,
+                modifier = Modifier.weight(1f),
+              )
+              Switch(
+                checked = reminderEnabled,
+                onCheckedChange = ::toggleReminder,
+                colors = SwitchDefaults.colors(checkedThumbColor = palette.onMonoPrimary, checkedTrackColor = palette.monoPrimary),
+              )
+            }
+
+            if (notificationDenied) {
+              Text(
+                text = if (strings.isPersian) "مجوز نوتیفیکیشن داده نشد؛ از تنظیمات گوشی فعال کنید." else "Notification permission denied. Enable it in system settings.",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.danger,
+              )
+            }
+
+            AnimatedVisibility(visible = reminderEnabled) {
+              Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                  items(ReminderTimeCalculator.presetOffsetsMinutes) { offset ->
+                    val selected = reminderOffset == offset
+                    val lbl = when (offset) {
+                      0 -> if (strings.isPersian) "سر ساعت" else "At time"
+                      10 -> if (strings.isPersian) "۱۰د قبل" else "10m before"
+                      30 -> if (strings.isPersian) "۳۰د قبل" else "30m before"
+                      60 -> if (strings.isPersian) "۱س قبل" else "1h before"
+                      else -> if (strings.isPersian) "۱روز قبل" else "1d before"
+                    }
+                    Surface(
+                      shape = RoundedCornerShape(100.dp),
+                      color = if (selected) palette.monoPrimary else palette.surface,
+                      border = BorderStroke(1.dp, if (selected) palette.monoPrimary else palette.border),
+                      modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable { reminderOffset = offset },
+                    ) {
+                      Text(
+                        lbl,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (selected) palette.onMonoPrimary else palette.textSecondary,
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                      )
+                    }
+                  }
+                }
+
+                // Sound toggle
+                Row(
+                  modifier = Modifier.fillMaxWidth(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                  Icon(
+                    imageVector = if (reminderSound) Icons.AutoMirrored.Outlined.VolumeUp else Icons.AutoMirrored.Outlined.VolumeOff,
+                    contentDescription = null,
+                    tint = palette.textSecondary,
+                    modifier = Modifier.size(18.dp),
+                  )
+                  Text(
+                    text = if (strings.isPersian) "پخش صدا همراه با یادآور" else "Play sound with reminder",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.textSecondary,
+                    modifier = Modifier.weight(1f),
+                  )
+                  Switch(
+                    checked = reminderSound,
+                    onCheckedChange = { reminderSound = it },
+                    colors = SwitchDefaults.colors(checkedThumbColor = palette.onMonoPrimary, checkedTrackColor = palette.monoPrimary),
+                  )
+                }
+
+                // Live trigger time preview
+                val triggerMs = ReminderTimeCalculator.computeTriggerEpochMs(dueDay, dueMinute, reminderOffset)
+                if (triggerMs != null) {
+                  val isPast = triggerMs <= System.currentTimeMillis()
+                  val jDate = JalaliCalendar.toJalali(triggerMs)
+                  val minOfDay = JalaliCalendar.minuteOfDayFromEpochMs(triggerMs)
+                  val previewStr = "${JalaliCalendar.formatFullDate(jDate, strings.isPersian)} · ${JalaliCalendar.formatTime(minOfDay, strings.isPersian)}"
+                  Text(
+                    text = if (isPast) {
+                      if (strings.isPersian) "زمان یادآور گذشته است ($previewStr)" else "Reminder time is in the past ($previewStr)"
+                    } else {
+                      if (strings.isPersian) "زمان اعلان: $previewStr" else "Notifies: $previewStr"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isPast) palette.warning else palette.textMuted,
+                  )
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !TaskReminderScheduler.canScheduleExact(context)) {
+                  Text(
+                    text = if (strings.isPersian) "برای دقت دقیق‌تر اعلان، مجوز آلارم دقیق را فعال کنید ←" else "Enable exact alarm permission for precise timing →",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.textPrimary,
+                    modifier = Modifier
+                      .clip(RoundedCornerShape(8.dp))
+                      .clickable {
+                        try {
+                          context.startActivity(
+                            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                              data = Uri.parse("package:${context.packageName}")
+                              addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            },
+                          )
+                        } catch (_: Throwable) {
+                          // Fallback to non-exact alarms
+                        }
+                      }
+                      .padding(vertical = 2.dp),
+                  )
+                }
+              }
+            }
+          }
         }
       }
 
@@ -749,12 +1085,72 @@ private fun TodoEditorSheet(
         Spacer(modifier = Modifier.weight(1f))
         OutlinedButton(onClick = onDismiss, shape = RoundedCornerShape(14.dp)) { Text(strings.cancel, color = palette.textPrimary) }
         Button(
-          onClick = { if (title.trim().isNotEmpty()) onSave(title, note, categoryId, dueDay, null, isImportant) },
+          onClick = {
+            if (title.trim().isNotEmpty()) {
+              onSave(
+                TodoEditorInput(
+                  title = title,
+                  note = note,
+                  categoryId = categoryId,
+                  dueEpochDay = dueDay,
+                  dueMinuteOfDay = if (dueDay != null) dueMinute else null,
+                  isImportant = isImportant,
+                  reminderEnabled = dueDay != null && dueMinute != null && reminderEnabled,
+                  reminderOffsetMinutes = reminderOffset,
+                  reminderSound = reminderSound,
+                ),
+              )
+            }
+          },
           enabled = title.trim().isNotEmpty(),
           shape = RoundedCornerShape(14.dp),
           colors = ButtonDefaults.buttonColors(containerColor = palette.monoPrimary, contentColor = palette.onMonoPrimary),
         ) { Text(strings.save) }
       }
     }
+  }
+
+  if (showDatePicker) {
+    JalaliDatePickerDialog(
+      initialEpochDay = dueDay ?: today,
+      onSelect = { picked ->
+        dueDay = picked
+        showDatePicker = false
+      },
+      onDismiss = { showDatePicker = false },
+    )
+  }
+
+  if (showTimePicker) {
+    SingleTimePickerDialog(
+      initialMinuteOfDay = dueMinute ?: defaultSuggestedMinute(),
+      onSelect = { pickedMin ->
+        dueMinute = pickedMin
+        showTimePicker = false
+      },
+      onDismiss = { showTimePicker = false },
+    )
+  }
+}
+
+@Composable
+private fun DateOptionChip(
+  label: String,
+  selected: Boolean,
+  onClick: () -> Unit,
+) {
+  val palette = LocalShipMasterPalette.current
+  Surface(
+    shape = RoundedCornerShape(100.dp),
+    color = if (selected) palette.monoPrimary else palette.surfaceSubtle,
+    border = BorderStroke(1.dp, if (selected) palette.monoPrimary else palette.border),
+    modifier = Modifier.clip(RoundedCornerShape(100.dp)).clickable(onClick = onClick),
+  ) {
+    Text(
+      label,
+      style = MaterialTheme.typography.labelMedium,
+      color = if (selected) palette.onMonoPrimary else palette.textSecondary,
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+    )
   }
 }

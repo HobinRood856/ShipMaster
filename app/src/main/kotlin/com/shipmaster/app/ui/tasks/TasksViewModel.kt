@@ -15,6 +15,7 @@ import com.shipmaster.app.domain.filter.TodoFilterEngine
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.planner.PlannerAnalytics
 import com.shipmaster.app.domain.planner.SubTodoProgress
+import com.shipmaster.app.service.TaskReminderScheduler
 import com.shipmaster.app.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class TodoEditorInput(
+  val title: String,
+  val note: String,
+  val categoryId: Long,
+  val dueEpochDay: Long?,
+  val dueMinuteOfDay: Int?,
+  val isImportant: Boolean,
+  val reminderEnabled: Boolean = false,
+  val reminderOffsetMinutes: Int = 0,
+  val reminderSound: Boolean = true,
+)
 
 data class TasksUiState(
   val todayEpochDay: Long = JalaliCalendar.todayEpochDay(),
@@ -153,52 +166,43 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
-  fun addTodo(
-    title: String,
-    note: String,
-    categoryId: Long,
-    dueEpochDay: Long?,
-    dueMinuteOfDay: Int?,
-    isImportant: Boolean,
-  ) {
+  fun addTodo(input: TodoEditorInput) {
     viewModelScope.launch(Dispatchers.IO) {
       val order = db.todoDao().maxSortOrder() + 1
-      db.todoDao().insert(
-        TodoTaskEntity(
-          categoryId = categoryId,
-          title = title.trim(),
-          note = note.trim(),
-          dueEpochDay = dueEpochDay,
-          dueMinuteOfDay = dueMinuteOfDay,
-          isImportant = isImportant,
-          sortOrder = order,
-        ),
+      val entity = TodoTaskEntity(
+        categoryId = input.categoryId,
+        title = input.title.trim(),
+        note = input.note.trim(),
+        dueEpochDay = input.dueEpochDay,
+        dueMinuteOfDay = if (input.dueEpochDay != null) input.dueMinuteOfDay else null,
+        reminderEnabled = input.dueEpochDay != null && input.dueMinuteOfDay != null && input.reminderEnabled,
+        reminderOffsetMinutes = input.reminderOffsetMinutes.coerceAtLeast(0),
+        reminderSound = input.reminderSound,
+        isImportant = input.isImportant,
+        sortOrder = order,
       )
+      val id = db.todoDao().insert(entity)
+      TaskReminderScheduler.sync(app, entity.copy(id = id))
       WidgetUpdater.refreshAll(app)
     }
   }
 
-  fun updateTodo(
-    existing: TodoTaskEntity,
-    title: String,
-    note: String,
-    categoryId: Long,
-    dueEpochDay: Long?,
-    dueMinuteOfDay: Int?,
-    isImportant: Boolean,
-  ) {
+  fun updateTodo(existing: TodoTaskEntity, input: TodoEditorInput) {
     viewModelScope.launch(Dispatchers.IO) {
-      db.todoDao().update(
-        existing.copy(
-          title = title.trim(),
-          note = note.trim(),
-          categoryId = categoryId,
-          dueEpochDay = dueEpochDay,
-          dueMinuteOfDay = dueMinuteOfDay,
-          isImportant = isImportant,
-          updatedAt = System.currentTimeMillis(),
-        ),
+      val updated = existing.copy(
+        title = input.title.trim(),
+        note = input.note.trim(),
+        categoryId = input.categoryId,
+        dueEpochDay = input.dueEpochDay,
+        dueMinuteOfDay = if (input.dueEpochDay != null) input.dueMinuteOfDay else null,
+        reminderEnabled = input.dueEpochDay != null && input.dueMinuteOfDay != null && input.reminderEnabled,
+        reminderOffsetMinutes = input.reminderOffsetMinutes.coerceAtLeast(0),
+        reminderSound = input.reminderSound,
+        isImportant = input.isImportant,
+        updatedAt = System.currentTimeMillis(),
       )
+      db.todoDao().update(updated)
+      TaskReminderScheduler.sync(app, updated)
       WidgetUpdater.refreshAll(app)
     }
   }
@@ -209,12 +213,14 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
       val now = System.currentTimeMillis()
       val day = JalaliCalendar.todayEpochDay()
       db.todoDao().setCompleted(todo.id, next, if (next) now else null, if (next) day else null, now)
+      TaskReminderScheduler.sync(app, todo.copy(isCompleted = next))
       WidgetUpdater.refreshAll(app)
     }
   }
 
   fun deleteTodo(todoId: Long) {
     viewModelScope.launch(Dispatchers.IO) {
+      TaskReminderScheduler.cancel(app, todoId)
       db.todoDao().deleteById(todoId)
       WidgetUpdater.refreshAll(app)
     }
@@ -222,6 +228,8 @@ class TasksViewModel(application: Application) : AndroidViewModel(application) {
 
   fun clearAllCompleted() {
     viewModelScope.launch(Dispatchers.IO) {
+      val completedIds = db.todoDao().getCompletedIds()
+      completedIds.forEach { TaskReminderScheduler.cancel(app, it) }
       db.todoDao().clearAllCompleted()
       WidgetUpdater.refreshAll(app)
     }

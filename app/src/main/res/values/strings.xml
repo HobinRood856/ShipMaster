@@ -21,4 +21,8 @@
     <string name="widget_monthly_report_desc">Monthly activity heatmap with clear typography</string>
     <string name="widget_yearly_heatmap_name">Yearly Heatmap</string>
     <string name="widget_yearly_heatmap_desc">Contribution-style yearly activity grid</string>
+    <string name="reminder_channel_sound_name">Task Reminders (Sound)</string>
+    <string name="reminder_channel_sound_desc">Task notifications with sound and vibration</string>
+    <string name="reminder_channel_silent_name">Task Reminders (Silent)</string>
+    <string name="reminder_channel_silent_desc">Task notifications without sound</string>
 </resources>

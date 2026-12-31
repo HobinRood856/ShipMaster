@@ -21,4 +21,8 @@
     <string name="widget_monthly_report_desc">هیت‌مپ ماهانه شمسی با خوانایی بالا</string>
     <string name="widget_yearly_heatmap_name">نمای سالانه</string>
     <string name="widget_yearly_heatmap_desc">شبکه فعالیت سالانه شبیه گیت‌هاب</string>
+    <string name="reminder_channel_sound_name">یادآور کارها (با صدا)</string>
+    <string name="reminder_channel_sound_desc">نوتیفیکیشن یادآوری تسک‌ها همراه با صدا و لرزش</string>
+    <string name="reminder_channel_silent_name">یادآور کارها (بی‌صدا)</string>
+    <string name="reminder_channel_silent_desc">نوتیفیکیشن یادآوری تسک‌ها بدون صدا</string>
 </resources>
