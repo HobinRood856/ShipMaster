@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.1-09090B?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.1.0-09090B?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-09090B?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/platform-Android%208.0%2B-09090B?style=flat-square" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/language-Kotlin%20%2F%20Compose-09090B?style=flat-square" alt="Kotlin / Jetpack Compose" />
@@ -47,7 +47,7 @@ Built by **Hobin Rood** (هابین رود).
 
 ## 🏷 Versioning
 
-This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current release: **`v1.0.1`** (`versionCode = 2`, `versionName = "1.0.1"` in `app/build.gradle.kts`). See [CHANGELOG.md](CHANGELOG.md).
+This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current release: **`v1.1.0`** (`versionCode = 3`, `versionName = "1.1.0"` in `app/build.gradle.kts`). See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Build & Test
 

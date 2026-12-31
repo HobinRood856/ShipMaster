@@ -2,6 +2,17 @@
 
 All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-31
+
+### Added
+- **Interactive Spotlight Tutorial**: First-run 7-step monochrome coach-mark walkthrough covering Planner, Compare mode, Focus Timer, Tasks/Subjects, Habits, and Reports with smooth cutout morphing, pointer arrow, RTL/LTR awareness, and Android Back support.
+- **Replay Guide in Settings**: Added an in-app button under Settings to replay the interactive walkthrough anytime.
+- **Store Screenshots & Debug Previews**: Added `StoreScreenshotPreviews` and `TutorialPreviews` (`app/src/debug/`) plus 8 curated store/tutorial screenshots in `docs/screenshots/`.
+
+### Fixed
+- Fixed heavy gray today-column highlight in Planner weekly grid (Light mode).
+- Prevented label truncation on the "Partial" metric pill in Reports Compare view.
+
 ## [1.0.1] - 2026-12-27
 
 ### Fixed

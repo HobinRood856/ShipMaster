@@ -61,6 +61,8 @@ import com.shipmaster.app.ui.components.HabitLogo
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.SubjectEditorSheet
 import com.shipmaster.app.ui.i18n.LocalStrings
+import com.shipmaster.app.ui.onboarding.CoachMarkTarget
+import com.shipmaster.app.ui.onboarding.coachMarkTarget
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 import com.shipmaster.app.ui.theme.onSubjectColor
 import com.shipmaster.app.ui.theme.subjectColor
@@ -115,7 +117,11 @@ fun HabitsScreen(
           Surface(
             shape = CircleShape,
             color = palette.monoPrimary,
-            modifier = Modifier.size(42.dp).clip(CircleShape).clickable { editingHabit = null; showEditor = true },
+            modifier = Modifier
+              .size(42.dp)
+              .coachMarkTarget(CoachMarkTarget.HABITS_ADD, cornerRadius = 999.dp)
+              .clip(CircleShape)
+              .clickable { editingHabit = null; showEditor = true },
           ) {
             Icon(Icons.Outlined.Add, contentDescription = strings.addHabit, tint = palette.onMonoPrimary, modifier = Modifier.padding(10.dp))
           }

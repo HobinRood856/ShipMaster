@@ -38,7 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -65,8 +67,15 @@ import com.shipmaster.app.ui.habits.HabitsViewModel
 import com.shipmaster.app.ui.i18n.LocalAppLanguage
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.i18n.stringsFor
+import com.shipmaster.app.ui.onboarding.CoachMarkController
+import com.shipmaster.app.ui.onboarding.CoachMarkTarget
 import com.shipmaster.app.ui.onboarding.LanguageOnboardingScreen
+import com.shipmaster.app.ui.onboarding.LocalCoachMarkController
 import com.shipmaster.app.ui.onboarding.ShipMasterIntroScreen
+import com.shipmaster.app.ui.onboarding.ShipMasterTutorialOverlay
+import com.shipmaster.app.ui.onboarding.buildTutorialSteps
+import com.shipmaster.app.ui.onboarding.coachMarkTarget
+import com.shipmaster.app.ui.planner.PlannerGranularity
 import com.shipmaster.app.ui.planner.PlannerScreen
 import com.shipmaster.app.ui.planner.PlannerViewModel
 import com.shipmaster.app.ui.reports.ReportPeriod
@@ -118,6 +127,10 @@ fun ShipMasterRoot(
   var currentTab by rememberSaveable { mutableStateOf(ShipMasterTab.PLANNER) }
   var showSettings by rememberSaveable { mutableStateOf(false) }
   var showIntro by rememberSaveable { mutableStateOf(true) }
+  var tutorialActive by rememberSaveable { mutableStateOf(false) }
+  var tutorialStepIndex by rememberSaveable { mutableIntStateOf(0) }
+  var autoTriggeredTutorial by rememberSaveable { mutableStateOf(false) }
+  val coachMarkController = remember { CoachMarkController() }
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
     plannerViewModel.refreshToday()
@@ -161,12 +174,14 @@ fun ShipMasterRoot(
 
   val strings = stringsFor(settings.language)
   val layoutDir = if (settings.language == AppLanguage.PERSIAN) LayoutDirection.Rtl else LayoutDirection.Ltr
+  val tutorialSteps = remember(strings) { buildTutorialSteps(strings) }
 
   ShipMasterTheme(themeMode = settings.themeMode, language = settings.language) {
     CompositionLocalProvider(
       LocalStrings provides strings,
       LocalAppLanguage provides settings.language,
       LocalLayoutDirection provides layoutDir,
+      LocalCoachMarkController provides coachMarkController,
     ) {
       val palette = LocalShipMasterPalette.current
       val readySettings = loadedSettings
@@ -175,6 +190,30 @@ fun ShipMasterRoot(
         showIntro -> "INTRO"
         !readySettings.hasSelectedLanguage -> "ONBOARDING"
         else -> "MAIN"
+      }
+
+      LaunchedEffect(stage, readySettings?.hasCompletedTutorial) {
+        if (stage == "MAIN" && readySettings != null && !readySettings.hasCompletedTutorial && !autoTriggeredTutorial) {
+          showSettings = false
+          currentTab = ShipMasterTab.PLANNER
+          plannerViewModel.setGranularity(PlannerGranularity.DAY)
+          tutorialStepIndex = 0
+          tutorialActive = true
+          autoTriggeredTutorial = true
+        }
+      }
+
+      LaunchedEffect(tutorialActive, tutorialStepIndex, tutorialSteps) {
+        if (tutorialActive) {
+          val step = tutorialSteps.getOrNull(tutorialStepIndex.coerceIn(0, tutorialSteps.lastIndex))
+          if (step != null) {
+            showSettings = false
+            currentTab = step.tab
+            if (step.tab == ShipMasterTab.PLANNER) {
+              plannerViewModel.setGranularity(PlannerGranularity.DAY)
+            }
+          }
+        }
       }
 
       AnimatedContent(
@@ -198,37 +237,45 @@ fun ShipMasterRoot(
               }
             },
           )
-          else -> Scaffold(
-        containerColor = palette.background,
-        bottomBar = {
-          if (!showSettings) {
-            ShipMasterBottomBar(currentTab = currentTab, onSelectTab = { currentTab = it })
-          }
-        },
-      ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-          if (showSettings) {
-            SettingsScreen(
-              settings = settings,
-              onBack = { showSettings = false },
-              onSelectLanguage = { lang ->
-                scope.launch {
-                  app.preferences.setLanguage(lang)
-                  WidgetUpdater.refreshAll(app)
+          else -> Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
+              containerColor = palette.background,
+              bottomBar = {
+                if (!showSettings) {
+                  ShipMasterBottomBar(currentTab = currentTab, onSelectTab = { currentTab = it })
                 }
               },
-              onSelectThemeMode = { mode ->
-                scope.launch {
-                  app.preferences.setThemeMode(mode)
-                  WidgetUpdater.refreshAll(app)
-                }
-              },
-              onChangePlannerHours = { s, e -> scope.launch { app.preferences.setPlannerHours(s, e) } },
-              onToggleSyncTimerToActual = { scope.launch { app.preferences.setAutoSyncTimerToActual(it) } },
-              onToggleSyncHabitPlanToLog = { scope.launch { app.preferences.setAutoSyncHabitPlanToLog(it) } },
-              contentPadding = innerPadding,
-            )
-          } else {
+            ) { innerPadding ->
+              Box(modifier = Modifier.fillMaxSize()) {
+                if (showSettings) {
+                  SettingsScreen(
+                    settings = settings,
+                    onBack = { showSettings = false },
+                    onSelectLanguage = { lang ->
+                      scope.launch {
+                        app.preferences.setLanguage(lang)
+                        WidgetUpdater.refreshAll(app)
+                      }
+                    },
+                    onSelectThemeMode = { mode ->
+                      scope.launch {
+                        app.preferences.setThemeMode(mode)
+                        WidgetUpdater.refreshAll(app)
+                      }
+                    },
+                    onChangePlannerHours = { s, e -> scope.launch { app.preferences.setPlannerHours(s, e) } },
+                    onToggleSyncTimerToActual = { scope.launch { app.preferences.setAutoSyncTimerToActual(it) } },
+                    onToggleSyncHabitPlanToLog = { scope.launch { app.preferences.setAutoSyncHabitPlanToLog(it) } },
+                    onReplayTutorial = {
+                      showSettings = false
+                      currentTab = ShipMasterTab.PLANNER
+                      plannerViewModel.setGranularity(PlannerGranularity.DAY)
+                      tutorialStepIndex = 0
+                      tutorialActive = true
+                    },
+                    contentPadding = innerPadding,
+                  )
+                } else {
             when (currentTab) {
               ShipMasterTab.PLANNER -> PlannerScreen(
                 uiState = plannerState,
@@ -365,6 +412,31 @@ fun ShipMasterRoot(
           }
         }
       }
+            if (tutorialActive) {
+              ShipMasterTutorialOverlay(
+                steps = tutorialSteps,
+                stepIndex = tutorialStepIndex,
+                controller = coachMarkController,
+                onNext = {
+                  if (tutorialStepIndex >= tutorialSteps.lastIndex) {
+                    tutorialActive = false
+                    currentTab = ShipMasterTab.PLANNER
+                    scope.launch { app.preferences.setHasCompletedTutorial(true) }
+                  } else {
+                    tutorialStepIndex++
+                  }
+                },
+                onBack = {
+                  if (tutorialStepIndex > 0) tutorialStepIndex--
+                },
+                onSkip = {
+                  tutorialActive = false
+                  currentTab = ShipMasterTab.PLANNER
+                  scope.launch { app.preferences.setHasCompletedTutorial(true) }
+                },
+              )
+            }
+          }
         }
       }
     }
@@ -391,7 +463,13 @@ private fun ShipMasterBottomBar(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         NavItem(strings.navPlanner, Icons.Outlined.CalendarToday, currentTab == ShipMasterTab.PLANNER, { onSelectTab(ShipMasterTab.PLANNER) }, Modifier.weight(1f))
-        NavItem(strings.navTimer, Icons.Outlined.Timer, currentTab == ShipMasterTab.TIMER, { onSelectTab(ShipMasterTab.TIMER) }, Modifier.weight(1f))
+        NavItem(
+          strings.navTimer,
+          Icons.Outlined.Timer,
+          currentTab == ShipMasterTab.TIMER,
+          { onSelectTab(ShipMasterTab.TIMER) },
+          Modifier.weight(1f).coachMarkTarget(CoachMarkTarget.NAV_TIMER, cornerRadius = 14.dp),
+        )
         NavItem(strings.navTasks, Icons.Outlined.CheckCircle, currentTab == ShipMasterTab.TASKS, { onSelectTab(ShipMasterTab.TASKS) }, Modifier.weight(1f))
         NavItem(strings.navHabits, Icons.Outlined.Loop, currentTab == ShipMasterTab.HABITS, { onSelectTab(ShipMasterTab.HABITS) }, Modifier.weight(1f))
         NavItem(strings.navReports, Icons.Outlined.BarChart, currentTab == ShipMasterTab.REPORTS, { onSelectTab(ShipMasterTab.REPORTS) }, Modifier.weight(1f))

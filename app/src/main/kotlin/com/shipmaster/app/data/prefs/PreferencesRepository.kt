@@ -58,6 +58,7 @@ data class UserSettings(
   val autoSyncTimerToActual: Boolean = true,
   val autoSyncHabitPlanToLog: Boolean = true,
   val hasSelectedLanguage: Boolean = false,
+  val hasCompletedTutorial: Boolean = false,
 )
 
 data class PersistedTimerState(
@@ -151,6 +152,7 @@ class PreferencesRepository(private val context: Context) {
     val AUTO_SYNC_TIMER_ACTUAL = booleanPreferencesKey("auto_sync_timer_actual")
     val AUTO_SYNC_HABIT_PLAN_LOG = booleanPreferencesKey("auto_sync_habit_plan_log")
     val HAS_SELECTED_LANGUAGE = booleanPreferencesKey("has_selected_language")
+    val HAS_COMPLETED_TUTORIAL = booleanPreferencesKey("has_completed_tutorial")
   }
 
   val settingsFlow: Flow<UserSettings> = context.dataStore.data.map { prefs ->
@@ -173,6 +175,7 @@ class PreferencesRepository(private val context: Context) {
       autoSyncTimerToActual = prefs[Keys.AUTO_SYNC_TIMER_ACTUAL] ?: true,
       autoSyncHabitPlanToLog = prefs[Keys.AUTO_SYNC_HABIT_PLAN_LOG] ?: true,
       hasSelectedLanguage = prefs[Keys.HAS_SELECTED_LANGUAGE] ?: false,
+      hasCompletedTutorial = prefs[Keys.HAS_COMPLETED_TUTORIAL] ?: false,
     )
   }
 
@@ -191,6 +194,10 @@ class PreferencesRepository(private val context: Context) {
 
   suspend fun completeLanguageSelection(language: AppLanguage) {
     setLanguage(language)
+  }
+
+  suspend fun setHasCompletedTutorial(completed: Boolean) {
+    context.dataStore.edit { it[Keys.HAS_COMPLETED_TUTORIAL] = completed }
   }
 
   suspend fun setThemeMode(mode: ThemeMode) {

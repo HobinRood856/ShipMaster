@@ -85,6 +85,8 @@ import com.shipmaster.app.ui.components.CategoryLogo
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.SubjectEditorSheet
 import com.shipmaster.app.ui.i18n.LocalStrings
+import com.shipmaster.app.ui.onboarding.CoachMarkTarget
+import com.shipmaster.app.ui.onboarding.coachMarkTarget
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 import com.shipmaster.app.ui.theme.onSubjectColor
 import com.shipmaster.app.ui.theme.subjectColor
@@ -168,7 +170,9 @@ fun TasksScreen(
         options = listOf(strings.segmentTasksList, strings.segmentCategories),
         selectedIndex = subTab,
         onSelect = { subTab = it },
-        modifier = Modifier.padding(horizontal = 20.dp),
+        modifier = Modifier
+          .padding(horizontal = 20.dp)
+          .coachMarkTarget(CoachMarkTarget.TASKS_SEGMENT, cornerRadius = 100.dp),
       )
     }
 

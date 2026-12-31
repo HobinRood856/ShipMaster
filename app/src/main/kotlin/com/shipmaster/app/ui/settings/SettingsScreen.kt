@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Remove
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +65,7 @@ fun SettingsScreen(
   onChangePlannerHours: (Int, Int) -> Unit,
   onToggleSyncTimerToActual: (Boolean) -> Unit,
   onToggleSyncHabitPlanToLog: (Boolean) -> Unit,
+  onReplayTutorial: () -> Unit = {},
   contentPadding: PaddingValues,
   modifier: Modifier = Modifier,
 ) {
@@ -199,9 +202,19 @@ fun SettingsScreen(
         border = BorderStroke(1.dp, palette.border),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
-        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Text(strings.widgetsGuideTitle, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-          Text(strings.widgetsGuideBody, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(strings.widgetsGuideTitle, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+            Text(strings.widgetsGuideBody, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+          }
+          HorizontalDivider(color = palette.border)
+          SocialLinkRow(
+            icon = Icons.Outlined.Explore,
+            title = strings.tutorialReplayTitle,
+            subtitle = strings.tutorialReplayDesc,
+            trailingIcon = Icons.Outlined.PlayArrow,
+            onClick = onReplayTutorial,
+          )
         }
       }
     }
@@ -284,6 +297,7 @@ private fun SocialLinkRow(
   icon: ImageVector,
   title: String,
   subtitle: String,
+  trailingIcon: ImageVector = Icons.AutoMirrored.Outlined.OpenInNew,
   onClick: () -> Unit,
 ) {
   val palette = LocalShipMasterPalette.current
@@ -306,7 +320,7 @@ private fun SocialLinkRow(
         Text(title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = palette.textPrimary)
         Text(subtitle, style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
       }
-      Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(16.dp))
+      Icon(trailingIcon, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(16.dp))
     }
   }
 }

@@ -64,6 +64,8 @@ import com.shipmaster.app.service.ActiveTimerUiState
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.MonthlyCalendarHeatmap
 import com.shipmaster.app.ui.i18n.LocalStrings
+import com.shipmaster.app.ui.onboarding.CoachMarkTarget
+import com.shipmaster.app.ui.onboarding.coachMarkTarget
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 import com.shipmaster.app.ui.theme.onSubjectColor
 import com.shipmaster.app.ui.theme.subjectColor
@@ -179,6 +181,7 @@ fun PlannerScreen(
             color = palette.monoPrimary,
             modifier = Modifier
               .size(42.dp)
+              .coachMarkTarget(CoachMarkTarget.PLANNER_ADD, cornerRadius = 999.dp)
               .clip(CircleShape)
               .clickable {
                 if (uiState.granularity == PlannerGranularity.DAY && uiState.dayMode == DayTimelineMode.ACTUAL) openNewActual()
@@ -325,7 +328,9 @@ fun PlannerScreen(
             options = listOf(strings.planModePlan, strings.planModeCompare, strings.planModeActual),
             selectedIndex = uiState.dayMode.ordinal,
             onSelect = { onSelectDayMode(DayTimelineMode.entries[it]) },
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier
+              .padding(horizontal = 20.dp)
+              .coachMarkTarget(CoachMarkTarget.PLANNER_MODE, cornerRadius = 100.dp),
           )
         }
 
@@ -1132,7 +1137,7 @@ private fun WeekScheduleGridCard(
                 .weight(1f)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(8.dp))
-                .background(if (day == todayEpochDay) palette.monoSoft.copy(alpha = 0.45f) else Color.Transparent)
+                .background(if (day == todayEpochDay) palette.monoSoft else Color.Transparent)
                 .border(0.5.dp, palette.border.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                 .clickable { onSelectDay(day) },
             ) {

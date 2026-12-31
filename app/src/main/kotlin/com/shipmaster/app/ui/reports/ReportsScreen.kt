@@ -54,6 +54,8 @@ import com.shipmaster.app.ui.components.MonthlyCalendarHeatmap
 import com.shipmaster.app.ui.components.WeeklyMatrixCard
 import com.shipmaster.app.ui.components.YearlyContributionHeatmap
 import com.shipmaster.app.ui.i18n.LocalStrings
+import com.shipmaster.app.ui.onboarding.CoachMarkTarget
+import com.shipmaster.app.ui.onboarding.coachMarkTarget
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 import com.shipmaster.app.ui.theme.subjectColor
 import com.shipmaster.app.util.ExportFileHelper
@@ -112,7 +114,9 @@ fun ReportsScreen(
         options = listOf(strings.reportTabCompare, strings.reportTabTime, strings.reportTabTasks, strings.reportTabHabits),
         selectedIndex = uiState.tab.ordinal,
         onSelect = { onSelectTab(ReportTab.entries[it]) },
-        modifier = Modifier.padding(horizontal = 20.dp),
+        modifier = Modifier
+          .padding(horizontal = 20.dp)
+          .coachMarkTarget(CoachMarkTarget.REPORTS_TABS, cornerRadius = 100.dp),
       )
     }
 
@@ -183,7 +187,7 @@ fun ReportsScreen(
                 // Breakdown metric chips
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                   MetricPill(strings.statusDone, strings.formatInt(summary.doneCount), Modifier.weight(1f))
-                  MetricPill(strings.statusPartial, strings.formatInt(summary.partialCount), Modifier.weight(1f))
+                  MetricPill(if (strings.isPersian) "نیمه‌کاره" else "Partial", strings.formatInt(summary.partialCount), Modifier.weight(1f))
                   MetricPill(strings.statusMissed, strings.formatInt(summary.missedCount), Modifier.weight(1f))
                   MetricPill(strings.unplannedLabel, JalaliCalendar.formatMinutesShort(summary.unplannedActualMinutes, strings.isPersian), Modifier.weight(1f))
                 }
