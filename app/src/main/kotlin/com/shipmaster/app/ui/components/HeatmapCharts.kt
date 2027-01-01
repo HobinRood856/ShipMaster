@@ -1,5 +1,11 @@
 package com.shipmaster.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,15 +32,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.jalali.JalaliDate
@@ -206,6 +222,9 @@ fun CapsuleBarChartCard(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isPreview = LocalInspectionMode.current
+  var appeared by remember { mutableStateOf(isPreview) }
+  LaunchedEffect(items) { appeared = true }
   val maxValue = remember(items) { items.maxOfOrNull { it.value }?.coerceAtLeast(1f) ?: 1f }
   val defaultBase = if (accentColorArgb != null) subjectColor(accentColorArgb, palette.isDark) else palette.monoPrimary
 
@@ -251,11 +270,18 @@ fun CapsuleBarChartCard(
                 .background(palette.cellEmpty),
               contentAlignment = Alignment.BottomCenter,
             ) {
-              if (bar.value > 0f) {
+              val targetFraction = if (bar.value > 0f) ratio.coerceIn(0.08f, 1f) else 0f
+              val animatedFraction by animateFloatAsState(
+                targetValue = if (appeared) targetFraction else 0f,
+                animationSpec = tween(durationMillis = if (isPreview) 0 else 520, easing = ShipMasterEaseOut),
+                label = "capsuleBarFraction",
+              )
+              val shownFraction = if (isPreview) targetFraction else animatedFraction
+              if (shownFraction > 0.001f) {
                 Box(
                   modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(ratio.coerceIn(0.08f, 1f))
+                    .fillMaxHeight(shownFraction)
                     .clip(RoundedCornerShape(100.dp))
                     .background(fill),
                 )
@@ -466,10 +492,25 @@ fun DualComparisonBarRow(
 ) {
   val palette = LocalShipMasterPalette.current
   val strings = LocalStrings.current
+  val isPreview = LocalInspectionMode.current
+  var appeared by remember { mutableStateOf(isPreview) }
+  LaunchedEffect(plannedMinutes, actualMinutes, maxMinutes) { appeared = true }
   val subjColor = subjectColor(colorArgb, palette.isDark)
   val denom = maxMinutes.coerceAtLeast(1).toFloat()
-  val pRatio = (plannedMinutes / denom).coerceIn(0f, 1f)
-  val aRatio = (actualMinutes / denom).coerceIn(0f, 1f)
+  val pRatio = if (plannedMinutes > 0) (plannedMinutes / denom).coerceIn(0.03f, 1f) else 0f
+  val aRatio = if (actualMinutes > 0) (actualMinutes / denom).coerceIn(0.03f, 1f) else 0f
+  val animPlanned by animateFloatAsState(
+    targetValue = if (appeared) pRatio else 0f,
+    animationSpec = tween(durationMillis = if (isPreview) 0 else 500, easing = ShipMasterEaseOut),
+    label = "dualPlanned",
+  )
+  val animActual by animateFloatAsState(
+    targetValue = if (appeared) aRatio else 0f,
+    animationSpec = tween(durationMillis = if (isPreview) 0 else 560, easing = ShipMasterEaseOut),
+    label = "dualActual",
+  )
+  val shownPlanned = if (isPreview) pRatio else animPlanned
+  val shownActual = if (isPreview) aRatio else animActual
 
   Column(
     modifier = modifier.fillMaxWidth(),
@@ -509,10 +550,10 @@ fun DualComparisonBarRow(
         .clip(RoundedCornerShape(100.dp))
         .background(palette.cellEmpty),
     ) {
-      if (plannedMinutes > 0) {
+      if (shownPlanned > 0.001f) {
         Box(
           modifier = Modifier
-            .fillMaxWidth(pRatio.coerceAtLeast(0.03f))
+            .fillMaxWidth(shownPlanned)
             .fillMaxHeight()
             .clip(RoundedCornerShape(100.dp))
             .background(subjColor.copy(alpha = 0.34f)),
@@ -528,10 +569,10 @@ fun DualComparisonBarRow(
         .clip(RoundedCornerShape(100.dp))
         .background(palette.cellEmpty),
     ) {
-      if (actualMinutes > 0) {
+      if (shownActual > 0.001f) {
         Box(
           modifier = Modifier
-            .fillMaxWidth(aRatio.coerceAtLeast(0.03f))
+            .fillMaxWidth(shownActual)
             .fillMaxHeight()
             .clip(RoundedCornerShape(100.dp))
             .background(subjColor),
@@ -549,28 +590,59 @@ fun MonochromePillSegmentBar(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val layoutDir = LocalLayoutDirection.current
+  val count = options.size.coerceAtLeast(1)
+  val safeIndex = selectedIndex.coerceIn(0, count - 1)
+  val visualIndex = if (layoutDir == LayoutDirection.Rtl) (count - 1 - safeIndex) else safeIndex
+  val gap = 4.dp
+
   Surface(
     shape = RoundedCornerShape(100.dp),
     color = palette.surfaceSubtle,
     border = BorderStroke(1.dp, palette.border),
     modifier = modifier.fillMaxWidth(),
   ) {
-    Row(
-      modifier = Modifier.padding(4.dp),
-      horizontalArrangement = Arrangement.spacedBy(4.dp),
+    BoxWithConstraints(
+      modifier = Modifier.fillMaxWidth().padding(4.dp),
     ) {
-      options.forEachIndexed { idx, label ->
-        val selected = idx == selectedIndex
-        Surface(
-          shape = RoundedCornerShape(100.dp),
-          color = if (selected) palette.monoPrimary else Color.Transparent,
-          modifier = Modifier
-            .weight(1f)
-            .clip(RoundedCornerShape(100.dp))
-            .clickable { onSelect(idx) },
-        ) {
+      val slotWidth = ((maxWidth - gap * (count - 1)) / count).coerceAtLeast(0.dp)
+      val pillOffset by animateDpAsState(
+        targetValue = (slotWidth + gap) * visualIndex,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+        label = "segmentPillOffset",
+      )
+
+      // Sliding capsule indicator positioned in physical LTR coordinates so RTL mirrors seamlessly
+      CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(modifier = Modifier.matchParentSize()) {
           Box(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 6.dp),
+            modifier = Modifier
+              .offset(x = pillOffset)
+              .width(slotWidth)
+              .fillMaxHeight()
+              .clip(RoundedCornerShape(100.dp))
+              .background(palette.monoPrimary),
+          )
+        }
+      }
+
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+      ) {
+        options.forEachIndexed { idx, label ->
+          val selected = idx == safeIndex
+          val textColor by animateColorAsState(
+            targetValue = if (selected) palette.onMonoPrimary else palette.textSecondary,
+            animationSpec = tween(200),
+            label = "segmentText",
+          )
+          Box(
+            modifier = Modifier
+              .weight(1f)
+              .clip(RoundedCornerShape(100.dp))
+              .clickable { onSelect(idx) }
+              .padding(vertical = 8.dp, horizontal = 6.dp),
             contentAlignment = Alignment.Center,
           ) {
             Text(
@@ -578,7 +650,7 @@ fun MonochromePillSegmentBar(
               style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
               ),
-              color = if (selected) palette.onMonoPrimary else palette.textSecondary,
+              color = textColor,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )

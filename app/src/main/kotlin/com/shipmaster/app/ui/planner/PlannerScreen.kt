@@ -1,5 +1,14 @@
 package com.shipmaster.app.ui.planner
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -61,8 +70,12 @@ import com.shipmaster.app.data.db.PlanTargetType
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.planner.PlannerAnalytics
 import com.shipmaster.app.service.ActiveTimerUiState
+import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.MonthlyCalendarHeatmap
+import com.shipmaster.app.ui.components.PulsingLiveDot
+import com.shipmaster.app.ui.components.ShipMasterEaseOut
+import com.shipmaster.app.ui.components.bounceClick
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.onboarding.CoachMarkTarget
 import com.shipmaster.app.ui.onboarding.coachMarkTarget
@@ -183,7 +196,7 @@ fun PlannerScreen(
               .size(42.dp)
               .coachMarkTarget(CoachMarkTarget.PLANNER_ADD, cornerRadius = 999.dp)
               .clip(CircleShape)
-              .clickable {
+              .bounceClick {
                 if (uiState.granularity == PlannerGranularity.DAY && uiState.dayMode == DayTimelineMode.ACTUAL) openNewActual()
                 else openNewPlan()
               },
@@ -215,7 +228,11 @@ fun PlannerScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(c))
+            if (lead.isRunning) {
+              PulsingLiveDot(color = c, size = 10.dp)
+            } else {
+              Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(c.copy(alpha = 0.6f)))
+            }
             Text(
               text = cat?.name ?: strings.activeTimersBanner,
               style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -336,27 +353,41 @@ fun PlannerScreen(
 
         // Visual Hour-by-Hour Timeline
         item(key = "day_timeline") {
-          DayTimelineGridCard(
-            startHour = uiState.dayStartHour,
-            endHour = uiState.dayEndHour,
-            mode = uiState.dayMode,
-            isToday = uiState.selectedEpochDay == uiState.todayEpochDay,
-            plans = uiState.dayPlans,
-            actuals = uiState.dayActuals,
-            onTapEmptySlot = { minute, isActualCol ->
-              if (isActualCol) openNewActual(minute) else openNewPlan(minute)
+          AnimatedContent(
+            targetState = uiState.dayMode,
+            transitionSpec = {
+              (fadeIn(tween(220, easing = ShipMasterEaseOut)) + scaleIn(tween(220, easing = ShipMasterEaseOut), initialScale = 0.985f)) togetherWith
+                fadeOut(tween(130, easing = FastOutSlowInEasing))
             },
-            onTapPlanBlock = { reviewingPlan = it },
-            onTapActualBlock = { act ->
-              editingPlan = null
-              editingActual = act
-              editorIsActual = true
-              editorStartMin = act.startMinuteOfDay
-              editorEndMin = act.endMinuteOfDay
-              showPlanEditor = true
-            },
-            modifier = Modifier.padding(horizontal = 16.dp),
-          )
+            label = "dayModeTimeline",
+            modifier = Modifier.animateItem(
+              fadeInSpec = tween(240, easing = ShipMasterEaseOut),
+              fadeOutSpec = tween(160),
+              placementSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow),
+            ),
+          ) { mode ->
+            DayTimelineGridCard(
+              startHour = uiState.dayStartHour,
+              endHour = uiState.dayEndHour,
+              mode = mode,
+              isToday = uiState.selectedEpochDay == uiState.todayEpochDay,
+              plans = uiState.dayPlans,
+              actuals = uiState.dayActuals,
+              onTapEmptySlot = { minute, isActualCol ->
+                if (isActualCol) openNewActual(minute) else openNewPlan(minute)
+              },
+              onTapPlanBlock = { reviewingPlan = it },
+              onTapActualBlock = { act ->
+                editingPlan = null
+                editingActual = act
+                editorIsActual = true
+                editorStartMin = act.startMinuteOfDay
+                editorEndMin = act.endMinuteOfDay
+                showPlanEditor = true
+              },
+              modifier = Modifier.padding(horizontal = 16.dp),
+            )
+          }
         }
 
         // Quick Action Agenda Cards underneath for effortless 1-tap review
@@ -375,7 +406,13 @@ fun PlannerScreen(
               progress = plan.subtodoId?.let { uiState.subTodoProgressMap[it] },
               onReview = { reviewingPlan = plan },
               onStartTimer = if (plan.categoryId != null) { { onStartTimerForPlan(plan) } } else null,
-              modifier = Modifier.padding(horizontal = 20.dp),
+              modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .animateItem(
+                  fadeInSpec = tween(220, easing = ShipMasterEaseOut),
+                  fadeOutSpec = tween(140),
+                  placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+                ),
             )
           }
         }
@@ -394,7 +431,12 @@ fun PlannerScreen(
               onSelectGranularity(PlannerGranularity.DAY)
             },
             onTapPlan = { reviewingPlan = it },
-            modifier = Modifier.padding(horizontal = 14.dp),
+            modifier = Modifier
+              .padding(horizontal = 14.dp)
+              .animateItem(
+                fadeInSpec = tween(260, easing = ShipMasterEaseOut),
+                fadeOutSpec = tween(140),
+              ),
           )
         }
       }
@@ -650,19 +692,12 @@ private fun DayAdherenceSummaryCard(
           )
         }
       }
-      Box(
-        modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty),
-      ) {
-        if (totalPlans > 0 && adherenceRatio > 0f) {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth(adherenceRatio.coerceIn(0.03f, 1f))
-              .fillMaxHeight()
-              .clip(RoundedCornerShape(100.dp))
-              .background(palette.monoPrimary),
-          )
-        }
-      }
+      AnimatedCapsuleProgressBar(
+        progress = if (totalPlans > 0) adherenceRatio else 0f,
+        fillColor = palette.monoPrimary,
+        trackColor = palette.cellEmpty,
+        modifier = Modifier.fillMaxWidth().height(7.dp),
+      )
     }
   }
 }

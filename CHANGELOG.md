@@ -2,6 +2,14 @@
 
 All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-31
+
+### Added
+- **Shared Motion Toolkit (`ShipMasterMotion.kt`)**: Added `ShipMasterEaseOut`, tactile `bounceClick`, breathing `PulsingLiveDot`, and `AnimatedCapsuleProgressBar` (preview-safe).
+- **Smooth Main Navigation & Settings Transitions**: Directional RTL/LTR-aware horizontal drift + fade + subtle scale transitions between the 5 main tabs, vertical slide/fade for Settings, and spring-expanding bottom bar pills with icon bounce.
+- **Sliding Segment Bars & Animated Charts**: Spring-gliding capsule indicator on `MonochromePillSegmentBar` (RTL/LTR accurate) and smooth grow-in animations for `CapsuleBarChartCard` and `DualComparisonBarRow`.
+- **Interactive Micro-Animations**: Live pulsing border/dot on running timers, smooth Planner mode switching, spring check-in pops + `animateContentSize` + `animateItem` on Tasks and Habits, and animated adherence percentage updates in Reports.
+
 ## [1.2.0] - 2026-12-31
 
 ### Added

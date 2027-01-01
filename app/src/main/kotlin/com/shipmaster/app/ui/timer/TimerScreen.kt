@@ -6,6 +6,14 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -75,8 +83,11 @@ import com.shipmaster.app.data.db.TimeEntryWithDetails
 import com.shipmaster.app.data.db.TodoWithDetails
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.service.ActiveTimerUiState
+import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.CategoryLogo
+import com.shipmaster.app.ui.components.PulsingLiveDot
 import com.shipmaster.app.ui.components.SubjectEditorSheet
+import com.shipmaster.app.ui.components.bounceClick
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 import com.shipmaster.app.ui.theme.onSubjectColor
@@ -171,7 +182,7 @@ fun TimerScreen(
           Surface(
             shape = CircleShape,
             color = palette.monoPrimary,
-            modifier = Modifier.size(42.dp).clip(CircleShape).clickable { showAddCategory = true },
+            modifier = Modifier.size(42.dp).clip(CircleShape).bounceClick { showAddCategory = true },
           ) {
             Icon(Icons.Outlined.Add, contentDescription = strings.addCategory, tint = palette.onMonoPrimary, modifier = Modifier.padding(10.dp))
           }
@@ -255,7 +266,10 @@ fun TimerScreen(
             shape = RoundedCornerShape(28.dp),
             color = palette.surface,
             border = BorderStroke(if (isRunning) 1.5.dp else 1.dp, if (isRunning) accentColor.copy(alpha = 0.6f) else palette.border),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(horizontal = 20.dp)
+              .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)),
           ) {
             Column(
               modifier = Modifier.padding(22.dp),
@@ -271,15 +285,20 @@ fun TimerScreen(
                   CategoryLogo(category = selectedCat, size = 40.dp, filled = isRunning)
                   Column {
                     Text(selectedCat.name, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
-                    Text(
-                      when {
-                        isRunning -> strings.activeNow
-                        isPaused -> strings.pausedNow
-                        else -> strings.readyToTrack
-                      },
-                      style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                      color = statusColor,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                      if (isRunning) {
+                        PulsingLiveDot(color = accentColor, size = 7.dp)
+                      }
+                      Text(
+                        when {
+                          isRunning -> strings.activeNow
+                          isPaused -> strings.pausedNow
+                          else -> strings.readyToTrack
+                        },
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = statusColor,
+                      )
+                    }
                   }
                 }
               }
@@ -289,7 +308,11 @@ fun TimerScreen(
                 shape = RoundedCornerShape(16.dp),
                 color = if (selectedSubtodo != null || selectedTodoBundle != null) softAccent else palette.surfaceSubtle,
                 border = BorderStroke(1.dp, if (selectedSubtodo != null || selectedTodoBundle != null) accentColor.copy(alpha = 0.4f) else palette.border),
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { showTargetPicker = true },
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(16.dp))
+                  .clickable { showTargetPicker = true }
+                  .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)),
               ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                   Row(
@@ -324,9 +347,12 @@ fun TimerScreen(
                     val est = subProgress.estimatedMinutes!!
                     val ratio = (liveActual.toFloat() / est.toFloat()).coerceIn(0f, 1f)
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                      Box(modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty)) {
-                        Box(modifier = Modifier.fillMaxWidth(ratio).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(accentColor))
-                      }
+                      AnimatedCapsuleProgressBar(
+                        progress = ratio,
+                        fillColor = accentColor,
+                        trackColor = palette.cellEmpty,
+                        modifier = Modifier.fillMaxWidth().height(5.dp),
+                      )
                       Text(
                         text = "${JalaliCalendar.formatMinutesShort(liveActual, strings.isPersian)} / ${JalaliCalendar.formatMinutesShort(est, strings.isPersian)} (${strings.formatPct(liveActual.toFloat() / est.toFloat())})",
                         style = MaterialTheme.typography.labelSmall,

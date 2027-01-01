@@ -9,6 +9,16 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -101,11 +111,14 @@ import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.planner.SubTodoProgress
 import com.shipmaster.app.domain.reminder.ReminderTimeCalculator
 import com.shipmaster.app.service.TaskReminderScheduler
+import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.CategoryLogo
 import com.shipmaster.app.ui.components.JalaliDatePickerDialog
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
+import com.shipmaster.app.ui.components.ShipMasterEaseOut
 import com.shipmaster.app.ui.components.SingleTimePickerDialog
 import com.shipmaster.app.ui.components.SubjectEditorSheet
+import com.shipmaster.app.ui.components.bounceClick
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.onboarding.CoachMarkTarget
 import com.shipmaster.app.ui.onboarding.coachMarkTarget
@@ -171,7 +184,7 @@ fun TasksScreen(
           Surface(
             shape = CircleShape,
             color = palette.monoPrimary,
-            modifier = Modifier.size(42.dp).clip(CircleShape).clickable {
+            modifier = Modifier.size(42.dp).clip(CircleShape).bounceClick {
               if (subTab == 1 || uiState.activeCategories.isEmpty()) {
                 editingCategory = null
                 showCategoryEditor = true
@@ -358,7 +371,13 @@ fun TasksScreen(
                 onJumpToTimer()
               },
               onSchedule = onJumpToPlanner,
-              modifier = Modifier.padding(horizontal = 20.dp),
+              modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .animateItem(
+                  fadeInSpec = tween(220, easing = ShipMasterEaseOut),
+                  fadeOutSpec = tween(150),
+                  placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+                ),
             )
           }
         }
@@ -497,7 +516,9 @@ private fun TodoBundleCard(
     shape = RoundedCornerShape(20.dp),
     color = if (todo.isCompleted) palette.surfaceSubtle.copy(alpha = 0.7f) else palette.surface,
     border = BorderStroke(1.dp, palette.border),
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier
+      .fillMaxWidth()
+      .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
       Row(
@@ -508,16 +529,34 @@ private fun TodoBundleCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
       ) {
+        val checkBg by animateColorAsState(
+          targetValue = if (todo.isCompleted) catColor else Color.Transparent,
+          animationSpec = tween(180),
+          label = "todoCheckBg",
+        )
+        val checkScale by animateFloatAsState(
+          targetValue = if (todo.isCompleted) 1.06f else 1f,
+          animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMedium),
+          label = "todoCheckScale",
+        )
         Box(
           modifier = Modifier
             .size(24.dp)
+            .graphicsLayer {
+              scaleX = checkScale
+              scaleY = checkScale
+            }
             .clip(CircleShape)
-            .background(if (todo.isCompleted) catColor else Color.Transparent)
+            .background(checkBg)
             .border(2.dp, catColor, CircleShape)
             .clickable(onClick = onToggleTodo),
           contentAlignment = Alignment.Center,
         ) {
-          if (todo.isCompleted) {
+          androidx.compose.animation.AnimatedVisibility(
+            visible = todo.isCompleted,
+            enter = scaleIn(spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)) + fadeIn(tween(140)),
+            exit = fadeOut(tween(100)),
+          ) {
             Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(catColor), modifier = Modifier.size(15.dp))
           }
         }
@@ -580,15 +619,35 @@ private fun TodoBundleCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
                 Icon(Icons.Outlined.SubdirectoryArrowRight, contentDescription = null, tint = palette.textMuted, modifier = Modifier.size(14.dp))
+                val subCheckBg by animateColorAsState(
+                  targetValue = if (sub.isCompleted) catColor else Color.Transparent,
+                  animationSpec = tween(180),
+                  label = "subCheckBg",
+                )
+                val subCheckScale by animateFloatAsState(
+                  targetValue = if (sub.isCompleted) 1.06f else 1f,
+                  animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+                  label = "subCheckScale",
+                )
                 Box(
                   modifier = Modifier
                     .size(19.dp)
+                    .graphicsLayer {
+                      scaleX = subCheckScale
+                      scaleY = subCheckScale
+                    }
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (sub.isCompleted) catColor else Color.Transparent)
+                    .background(subCheckBg)
                     .border(1.5.dp, catColor, RoundedCornerShape(6.dp)),
                   contentAlignment = Alignment.Center,
                 ) {
-                  if (sub.isCompleted) Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(catColor), modifier = Modifier.size(12.dp))
+                  androidx.compose.animation.AnimatedVisibility(
+                    visible = sub.isCompleted,
+                    enter = scaleIn(spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)) + fadeIn(tween(140)),
+                    exit = fadeOut(tween(100)),
+                  ) {
+                    Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(catColor), modifier = Modifier.size(12.dp))
+                  }
                 }
                 Column(modifier = Modifier.weight(1f)) {
                   Text(
@@ -619,14 +678,24 @@ private fun TodoBundleCard(
                 }
               }
               if (prog != null && prog.hasEstimate) {
+                val animPlannedRatio by animateFloatAsState(
+                  targetValue = if (prog.plannedMinutes > 0) prog.plannedRatio.coerceIn(0f, 1f) else 0f,
+                  animationSpec = tween(420, easing = ShipMasterEaseOut),
+                  label = "subPlannedBar",
+                )
+                val animActualRatio by animateFloatAsState(
+                  targetValue = if (prog.actualMinutes > 0) prog.actualRatio.coerceIn(0f, 1f) else 0f,
+                  animationSpec = tween(480, easing = ShipMasterEaseOut),
+                  label = "subActualBar",
+                )
                 Box(
                   modifier = Modifier.fillMaxWidth().padding(start = 48.dp, end = 8.dp).height(4.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty),
                 ) {
-                  if (prog.plannedMinutes > 0) {
-                    Box(modifier = Modifier.fillMaxWidth(prog.plannedRatio.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor.copy(alpha = 0.28f)))
+                  if (animPlannedRatio > 0.001f) {
+                    Box(modifier = Modifier.fillMaxWidth(animPlannedRatio).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor.copy(alpha = 0.28f)))
                   }
-                  if (prog.actualMinutes > 0) {
-                    Box(modifier = Modifier.fillMaxWidth(prog.actualRatio.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor))
+                  if (animActualRatio > 0.001f) {
+                    Box(modifier = Modifier.fillMaxWidth(animActualRatio).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(catColor))
                   }
                 }
               }

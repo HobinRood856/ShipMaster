@@ -1,5 +1,11 @@
 package com.shipmaster.app.ui.reports
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +57,7 @@ import com.shipmaster.app.ui.components.HeatmapMatrixRow
 import com.shipmaster.app.ui.components.IntensityLegendRow
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.MonthlyCalendarHeatmap
+import com.shipmaster.app.ui.components.ShipMasterEaseOut
 import com.shipmaster.app.ui.components.WeeklyMatrixCard
 import com.shipmaster.app.ui.components.YearlyContributionHeatmap
 import com.shipmaster.app.ui.i18n.LocalStrings
@@ -166,17 +173,29 @@ fun ReportsScreen(
               shape = RoundedCornerShape(24.dp),
               color = palette.surface,
               border = BorderStroke(1.dp, palette.border),
-              modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .animateItem(fadeInSpec = tween(260, easing = ShipMasterEaseOut), fadeOutSpec = tween(140)),
             ) {
               Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                   Column {
                     Text(strings.adherenceLabel, style = MaterialTheme.typography.labelMedium, color = palette.textMuted)
-                    Text(
-                      strings.formatPct(summary.adherenceRatio),
-                      style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
-                      color = palette.textPrimary,
-                    )
+                    AnimatedContent(
+                      targetState = strings.formatPct(summary.adherenceRatio),
+                      transitionSpec = {
+                        (fadeIn(tween(220, easing = ShipMasterEaseOut)) + scaleIn(tween(220, easing = ShipMasterEaseOut), initialScale = 0.92f)) togetherWith
+                          fadeOut(tween(120))
+                      },
+                      label = "adherencePct",
+                    ) { pctText ->
+                      Text(
+                        pctText,
+                        style = MaterialTheme.typography.displayLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                        color = palette.textPrimary,
+                      )
+                    }
                   }
                   Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("${strings.plannedLabel}: ${JalaliCalendar.formatMinutesShort(summary.totalPlannedMinutes, strings.isPersian)}", style = MaterialTheme.typography.labelMedium, color = palette.textSecondary)
@@ -203,7 +222,10 @@ fun ReportsScreen(
                 shape = RoundedCornerShape(24.dp),
                 color = palette.surface,
                 border = BorderStroke(1.dp, palette.border),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 20.dp)
+                  .animateItem(fadeInSpec = tween(260, easing = ShipMasterEaseOut), fadeOutSpec = tween(140)),
               ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                   Text(strings.subjectComparisonTitle, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
@@ -241,7 +263,9 @@ fun ReportsScreen(
                 title = strings.dailyAdherenceTitle,
                 items = barItems,
                 accentColorArgb = null,
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier
+                  .padding(horizontal = 20.dp)
+                  .animateItem(fadeInSpec = tween(280, easing = ShipMasterEaseOut), fadeOutSpec = tween(140)),
               )
             }
           }
@@ -253,7 +277,10 @@ fun ReportsScreen(
                 shape = RoundedCornerShape(24.dp),
                 color = palette.surface,
                 border = BorderStroke(1.dp, palette.border),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 20.dp)
+                  .animateItem(fadeInSpec = tween(260, easing = ShipMasterEaseOut), fadeOutSpec = tween(140)),
               ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                   Text(strings.missedReviewTitle, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)

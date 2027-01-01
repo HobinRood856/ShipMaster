@@ -1,5 +1,14 @@
 package com.shipmaster.app.ui.habits
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,15 +60,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.shipmaster.app.data.db.HabitEntity
 import com.shipmaster.app.data.db.SubjectLogoType
 import com.shipmaster.app.domain.color.SubjectColorPalette
 import com.shipmaster.app.domain.jalali.JalaliCalendar
+import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.HabitLogo
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
+import com.shipmaster.app.ui.components.ShipMasterEaseOut
 import com.shipmaster.app.ui.components.SubjectEditorSheet
+import com.shipmaster.app.ui.components.bounceClick
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.onboarding.CoachMarkTarget
 import com.shipmaster.app.ui.onboarding.coachMarkTarget
@@ -121,7 +134,7 @@ fun HabitsScreen(
               .size(42.dp)
               .coachMarkTarget(CoachMarkTarget.HABITS_ADD, cornerRadius = 999.dp)
               .clip(CircleShape)
-              .clickable { editingHabit = null; showEditor = true },
+              .bounceClick { editingHabit = null; showEditor = true },
           ) {
             Icon(Icons.Outlined.Add, contentDescription = strings.addHabit, tint = palette.onMonoPrimary, modifier = Modifier.padding(10.dp))
           }
@@ -174,11 +187,12 @@ fun HabitsScreen(
               Text(strings.today, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
               Text(strings.formatPct(uiState.overallProgress), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = palette.textPrimary)
             }
-            Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty)) {
-              if (uiState.overallProgress > 0f) {
-                Box(modifier = Modifier.fillMaxWidth(uiState.overallProgress.coerceIn(0.03f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(palette.monoPrimary))
-              }
-            }
+            AnimatedCapsuleProgressBar(
+              progress = uiState.overallProgress,
+              fillColor = palette.monoPrimary,
+              trackColor = palette.cellEmpty,
+              modifier = Modifier.fillMaxWidth().height(8.dp),
+            )
           }
         }
       }
@@ -187,11 +201,25 @@ fun HabitsScreen(
         val h = item.habit
         val c = subjectColor(h.colorArgb, palette.isDark)
         val shade = subjectShadeColor(h.colorArgb, item.ratio, palette)
+        val checkScale by animateFloatAsState(
+          targetValue = if (item.isDone) 1.08f else 1f,
+          animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMedium),
+          label = "habitCheckScale",
+        )
         Surface(
           shape = RoundedCornerShape(20.dp),
           color = palette.surface,
           border = BorderStroke(1.dp, if (item.isDone) c.copy(alpha = 0.5f) else palette.border),
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(20.dp)).clickable { loggingItem = item },
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .animateItem(
+              fadeInSpec = tween(220, easing = ShipMasterEaseOut),
+              fadeOutSpec = tween(150),
+              placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            )
+            .clip(RoundedCornerShape(20.dp))
+            .clickable { loggingItem = item },
         ) {
           Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -215,24 +243,38 @@ fun HabitsScreen(
               Surface(
                 shape = CircleShape,
                 color = shade,
-                modifier = Modifier.size(38.dp).clip(CircleShape).clickable {
-                  onLogToday(h.id, if (item.isDone) 0 else h.targetMinutes, item.note)
-                },
+                modifier = Modifier
+                  .size(38.dp)
+                  .graphicsLayer {
+                    scaleX = checkScale
+                    scaleY = checkScale
+                  }
+                  .clip(CircleShape)
+                  .bounceClick(targetScale = 0.88f) {
+                    onLogToday(h.id, if (item.isDone) 0 else h.targetMinutes, item.note)
+                  },
               ) {
                 Box(contentAlignment = Alignment.Center) {
-                  if (item.isDone) {
+                  androidx.compose.animation.AnimatedVisibility(
+                    visible = item.isDone,
+                    enter = scaleIn(spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)) + fadeIn(tween(140)),
+                    exit = fadeOut(tween(100)),
+                  ) {
                     Icon(Icons.Outlined.Check, contentDescription = null, tint = onSubjectColor(shade), modifier = Modifier.size(20.dp))
-                  } else if (item.actualMinutes > 0) {
+                  }
+                  if (!item.isDone && item.actualMinutes > 0) {
                     Text(strings.formatPct(item.ratio), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = onSubjectColor(shade))
                   }
                 }
               }
             }
-            Box(modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(100.dp)).background(palette.cellEmpty)) {
-              if (item.ratio > 0f) {
-                Box(modifier = Modifier.fillMaxWidth(item.ratio.coerceIn(0.04f, 1f)).fillMaxHeight().clip(RoundedCornerShape(100.dp)).background(shade))
-              }
-            }
+            AnimatedCapsuleProgressBar(
+              progress = item.ratio,
+              fillColor = shade,
+              trackColor = palette.cellEmpty,
+              minVisibleFraction = 0.04f,
+              modifier = Modifier.fillMaxWidth().height(5.dp),
+            )
           }
         }
       }
@@ -243,10 +285,19 @@ fun HabitsScreen(
           shape = RoundedCornerShape(18.dp),
           color = palette.surface,
           border = BorderStroke(1.dp, palette.border),
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).clip(RoundedCornerShape(18.dp)).clickable {
-            editingHabit = h
-            showEditor = true
-          },
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+            .animateItem(
+              fadeInSpec = tween(220, easing = ShipMasterEaseOut),
+              fadeOutSpec = tween(150),
+              placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            )
+            .clip(RoundedCornerShape(18.dp))
+            .clickable {
+              editingHabit = h
+              showEditor = true
+            },
         ) {
           Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HabitLogo(habit = h, size = 40.dp)

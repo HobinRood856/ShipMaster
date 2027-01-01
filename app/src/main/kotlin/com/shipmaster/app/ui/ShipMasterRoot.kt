@@ -1,11 +1,26 @@
 package com.shipmaster.app.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -241,13 +256,35 @@ fun ShipMasterRoot(
             Scaffold(
               containerColor = palette.background,
               bottomBar = {
-                if (!showSettings) {
+                AnimatedVisibility(
+                  visible = !showSettings,
+                  enter = fadeIn(tween(220)) + expandVertically(tween(260, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)), expandFrom = Alignment.Bottom),
+                  exit = fadeOut(tween(150)) + shrinkVertically(tween(200, easing = FastOutSlowInEasing), shrinkTowards = Alignment.Bottom),
+                ) {
                   ShipMasterBottomBar(currentTab = currentTab, onSelectTab = { currentTab = it })
                 }
               },
             ) { innerPadding ->
-              Box(modifier = Modifier.fillMaxSize()) {
-                if (showSettings) {
+              val motionEasing = remember { CubicBezierEasing(0.22f, 1f, 0.36f, 1f) }
+              AnimatedContent(
+                targetState = showSettings,
+                transitionSpec = {
+                  if (targetState) {
+                    (fadeIn(tween(260, easing = motionEasing)) +
+                      slideInVertically(tween(320, easing = motionEasing)) { it / 16 } +
+                      scaleIn(tween(280, easing = motionEasing), initialScale = 0.985f)) togetherWith
+                      fadeOut(tween(160, easing = FastOutSlowInEasing))
+                  } else {
+                    (fadeIn(tween(220, easing = motionEasing)) +
+                      scaleIn(tween(260, easing = motionEasing), initialScale = 0.99f)) togetherWith
+                      (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                        slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it / 18 })
+                  }
+                },
+                label = "settingsTransition",
+                modifier = Modifier.fillMaxSize(),
+              ) { isSettingsOpen ->
+                if (isSettingsOpen) {
                   SettingsScreen(
                     settings = settings,
                     onBack = { showSettings = false },
@@ -276,7 +313,22 @@ fun ShipMasterRoot(
                     contentPadding = innerPadding,
                   )
                 } else {
-            when (currentTab) {
+                  AnimatedContent(
+                    targetState = currentTab,
+                    transitionSpec = {
+                      val forward = targetState.ordinal >= initialState.ordinal
+                      val rtlSign = if (layoutDir == LayoutDirection.Rtl) -1 else 1
+                      val dir = (if (forward) 1 else -1) * rtlSign
+                      (fadeIn(tween(240, easing = motionEasing)) +
+                        slideInHorizontally(tween(300, easing = motionEasing)) { dir * (it / 16) } +
+                        scaleIn(tween(280, easing = motionEasing), initialScale = 0.985f)) togetherWith
+                        (fadeOut(tween(140, easing = FastOutSlowInEasing)) +
+                          slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { -dir * (it / 22) })
+                    },
+                    label = "mainTabTransition",
+                    modifier = Modifier.fillMaxSize(),
+                  ) { tab ->
+                    when (tab) {
               ShipMasterTab.PLANNER -> PlannerScreen(
                 uiState = plannerState,
                 activeTimers = activeTimers,
@@ -408,10 +460,11 @@ fun ShipMasterRoot(
                 onLoadExportEntries = reportsViewModel::loadAllEntriesForExport,
                 contentPadding = innerPadding,
               )
+                    }
+                  }
+                }
+              }
             }
-          }
-        }
-      }
             if (tutorialActive) {
               ShipMasterTutorialOverlay(
                 steps = tutorialSteps,
@@ -487,8 +540,18 @@ private fun NavItem(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
-  val tint by animateColorAsState(if (selected) palette.monoPrimary else palette.textMuted, tween(160), label = "navTint")
-  val pill by animateColorAsState(if (selected) palette.monoSoft else Color.Transparent, tween(160), label = "navPill")
+  val tint by animateColorAsState(if (selected) palette.monoPrimary else palette.textMuted, tween(200), label = "navTint")
+  val pill by animateColorAsState(if (selected) palette.monoSoft else Color.Transparent, tween(220), label = "navPill")
+  val pillWidth by animateDpAsState(
+    targetValue = if (selected) 48.dp else 18.dp,
+    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+    label = "navPillWidth",
+  )
+  val iconScale by animateFloatAsState(
+    targetValue = if (selected) 1.1f else 0.96f,
+    animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessMedium),
+    label = "navIconScale",
+  )
 
   Column(
     modifier = modifier
@@ -499,10 +562,27 @@ private fun NavItem(
     verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
   ) {
     Box(
-      modifier = Modifier.width(46.dp).height(28.dp).clip(RoundedCornerShape(100.dp)).background(pill),
+      modifier = Modifier.width(48.dp).height(28.dp),
       contentAlignment = Alignment.Center,
     ) {
-      Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(20.dp))
+      Box(
+        modifier = Modifier
+          .width(pillWidth)
+          .height(28.dp)
+          .clip(RoundedCornerShape(100.dp))
+          .background(pill),
+      )
+      Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = tint,
+        modifier = Modifier
+          .size(20.dp)
+          .graphicsLayer {
+            scaleX = iconScale
+            scaleY = iconScale
+          },
+      )
     }
     Text(
       text = label,
