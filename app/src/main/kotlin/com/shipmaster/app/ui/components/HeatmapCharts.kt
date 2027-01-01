@@ -50,10 +50,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.shipmaster.app.data.prefs.ThemeStyle
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.jalali.JalaliDate
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
+import com.shipmaster.app.ui.theme.LocalThemeStyle
 import com.shipmaster.app.ui.theme.onSubjectColor
 import com.shipmaster.app.ui.theme.subjectColor
 import com.shipmaster.app.ui.theme.subjectShadeColor
@@ -118,12 +120,7 @@ fun WeeklyMatrixCard(
   val weekdayLabels = remember(strings.isPersian) { JalaliCalendar.weekdayShortLabels(strings.isPersian) }
   val daysList = remember(weekDays) { weekDays.toList() }
 
-  Surface(
-    shape = RoundedCornerShape(24.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
-    modifier = modifier.fillMaxWidth(),
-  ) {
+  GlassAwareCard(modifier = modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -228,12 +225,7 @@ fun CapsuleBarChartCard(
   val maxValue = remember(items) { items.maxOfOrNull { it.value }?.coerceAtLeast(1f) ?: 1f }
   val defaultBase = if (accentColorArgb != null) subjectColor(accentColorArgb, palette.isDark) else palette.monoPrimary
 
-  Surface(
-    shape = RoundedCornerShape(24.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
-    modifier = modifier.fillMaxWidth(),
-  ) {
+  GlassAwareCard(modifier = modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(18.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -590,18 +582,29 @@ fun MonochromePillSegmentBar(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val layoutDir = LocalLayoutDirection.current
   val count = options.size.coerceAtLeast(1)
   val safeIndex = selectedIndex.coerceIn(0, count - 1)
   val visualIndex = if (layoutDir == LayoutDirection.Rtl) (count - 1 - safeIndex) else safeIndex
   val gap = 4.dp
 
-  Surface(
-    shape = RoundedCornerShape(100.dp),
-    color = palette.surfaceSubtle,
-    border = BorderStroke(1.dp, palette.border),
-    modifier = modifier.fillMaxWidth(),
-  ) {
+  val containerMod = if (isGlass) {
+    modifier
+      .fillMaxWidth()
+      .liquidGlassChrome(cornerRadius = 100.dp, isDark = palette.isDark, emphasized = false)
+  } else {
+    modifier.fillMaxWidth()
+  }
+
+  val pillColor = if (isGlass) {
+    if (palette.isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.92f)
+  } else {
+    palette.monoPrimary
+  }
+  val activeTextColor = if (isGlass) palette.textPrimary else palette.onMonoPrimary
+
+  val trackContent: @Composable () -> Unit = {
     BoxWithConstraints(
       modifier = Modifier.fillMaxWidth().padding(4.dp),
     ) {
@@ -621,7 +624,7 @@ fun MonochromePillSegmentBar(
               .width(slotWidth)
               .fillMaxHeight()
               .clip(RoundedCornerShape(100.dp))
-              .background(palette.monoPrimary),
+              .background(pillColor),
           )
         }
       }
@@ -633,7 +636,7 @@ fun MonochromePillSegmentBar(
         options.forEachIndexed { idx, label ->
           val selected = idx == safeIndex
           val textColor by animateColorAsState(
-            targetValue = if (selected) palette.onMonoPrimary else palette.textSecondary,
+            targetValue = if (selected) activeTextColor else palette.textSecondary,
             animationSpec = tween(200),
             label = "segmentText",
           )
@@ -658,5 +661,16 @@ fun MonochromePillSegmentBar(
         }
       }
     }
+  }
+
+  if (isGlass) {
+    Box(modifier = containerMod) { trackContent() }
+  } else {
+    Surface(
+      shape = RoundedCornerShape(100.dp),
+      color = palette.surfaceSubtle,
+      border = BorderStroke(1.dp, palette.border),
+      modifier = containerMod,
+    ) { trackContent() }
   }
 }

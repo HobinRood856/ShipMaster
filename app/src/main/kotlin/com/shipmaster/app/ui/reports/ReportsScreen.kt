@@ -53,6 +53,7 @@ import com.shipmaster.app.domain.stats.TodoStatsCalculator
 import com.shipmaster.app.ui.components.CapsuleBarChartCard
 import com.shipmaster.app.ui.components.CapsuleBarItem
 import com.shipmaster.app.ui.components.DualComparisonBarRow
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.HeatmapMatrixRow
 import com.shipmaster.app.ui.components.IntensityLegendRow
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
@@ -96,7 +97,7 @@ fun ReportsScreen(
   }
 
   LazyColumn(
-    modifier = modifier.fillMaxSize().background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -169,10 +170,8 @@ fun ReportsScreen(
         } else {
           // Hero Adherence Card
           item(key = "cmp_hero") {
-            Surface(
-              shape = RoundedCornerShape(24.dp),
-              color = palette.surface,
-              border = BorderStroke(1.dp, palette.border),
+            GlassAwareCard(
+              cornerRadius = 24.dp,
               modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
@@ -218,10 +217,8 @@ fun ReportsScreen(
           if (summary.subjectRows.isNotEmpty()) {
             item(key = "cmp_subjects") {
               val maxMin = summary.subjectRows.maxOf { maxOf(it.plannedMinutes, it.actualMinutes) }.coerceAtLeast(1)
-              Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = palette.surface,
-                border = BorderStroke(1.dp, palette.border),
+              GlassAwareCard(
+                cornerRadius = 24.dp,
                 modifier = Modifier
                   .fillMaxWidth()
                   .padding(horizontal = 20.dp)
@@ -273,10 +270,8 @@ fun ReportsScreen(
           // Missed / Replaced Reflection Log
           if (summary.missedOrReplacedBlocks.isNotEmpty()) {
             item(key = "cmp_missed") {
-              Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = palette.surface,
-                border = BorderStroke(1.dp, palette.border),
+              GlassAwareCard(
+                cornerRadius = 24.dp,
                 modifier = Modifier
                   .fillMaxWidth()
                   .padding(horizontal = 20.dp)

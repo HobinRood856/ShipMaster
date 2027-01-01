@@ -76,7 +76,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.shipmaster.app.ShipMasterApp
 import com.shipmaster.app.data.prefs.AppLanguage
+import com.shipmaster.app.data.prefs.ThemeStyle
 import com.shipmaster.app.data.prefs.UserSettings
+import com.shipmaster.app.ui.components.LiquidGlassBackdrop
+import com.shipmaster.app.ui.components.liquidGlassChrome
 import com.shipmaster.app.ui.habits.HabitsScreen
 import com.shipmaster.app.ui.habits.HabitsViewModel
 import com.shipmaster.app.ui.i18n.LocalAppLanguage
@@ -101,6 +104,7 @@ import com.shipmaster.app.ui.settings.SettingsScreen
 import com.shipmaster.app.ui.tasks.TasksScreen
 import com.shipmaster.app.ui.tasks.TasksViewModel
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
+import com.shipmaster.app.ui.theme.LocalThemeStyle
 import com.shipmaster.app.ui.theme.ShipMasterTheme
 import com.shipmaster.app.ui.timer.TimerScreen
 import com.shipmaster.app.ui.timer.TimerViewModel
@@ -191,7 +195,11 @@ fun ShipMasterRoot(
   val layoutDir = if (settings.language == AppLanguage.PERSIAN) LayoutDirection.Rtl else LayoutDirection.Ltr
   val tutorialSteps = remember(strings) { buildTutorialSteps(strings) }
 
-  ShipMasterTheme(themeMode = settings.themeMode, language = settings.language) {
+  ShipMasterTheme(
+    themeMode = settings.themeMode,
+    themeStyle = settings.themeStyle,
+    language = settings.language,
+  ) {
     CompositionLocalProvider(
       LocalStrings provides strings,
       LocalAppLanguage provides settings.language,
@@ -253,8 +261,14 @@ fun ShipMasterRoot(
             },
           )
           else -> Box(modifier = Modifier.fillMaxSize()) {
+            val isGlass = settings.themeStyle == ThemeStyle.LIQUID_GLASS
+            if (isGlass) {
+              LiquidGlassBackdrop(isDark = palette.isDark)
+            } else {
+              Box(modifier = Modifier.fillMaxSize().background(palette.background))
+            }
             Scaffold(
-              containerColor = palette.background,
+              containerColor = Color.Transparent,
               bottomBar = {
                 AnimatedVisibility(
                   visible = !showSettings,
@@ -298,6 +312,11 @@ fun ShipMasterRoot(
                       scope.launch {
                         app.preferences.setThemeMode(mode)
                         WidgetUpdater.refreshAll(app)
+                      }
+                    },
+                    onSelectThemeStyle = { style ->
+                      scope.launch {
+                        app.preferences.setThemeStyle(style)
                       }
                     },
                     onChangePlannerHours = { s, e -> scope.launch { app.preferences.setPlannerHours(s, e) } },
@@ -503,15 +522,26 @@ private fun ShipMasterBottomBar(
 ) {
   val palette = LocalShipMasterPalette.current
   val strings = LocalStrings.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
 
-  Surface(color = palette.surface, modifier = Modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-      HorizontalDivider(color = palette.border.copy(alpha = 0.85f))
+  if (isGlass) {
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .windowInsetsPadding(WindowInsets.navigationBars)
+        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 10.dp),
+    ) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .windowInsetsPadding(WindowInsets.navigationBars)
-          .padding(horizontal = 6.dp, vertical = 7.dp),
+          .liquidGlassChrome(
+            cornerRadius = 100.dp,
+            isDark = palette.isDark,
+            emphasized = true,
+            dockBacking = true,
+            elevation = 14.dp,
+          )
+          .padding(horizontal = 8.dp, vertical = 7.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
       ) {
@@ -521,11 +551,37 @@ private fun ShipMasterBottomBar(
           Icons.Outlined.Timer,
           currentTab == ShipMasterTab.TIMER,
           { onSelectTab(ShipMasterTab.TIMER) },
-          Modifier.weight(1f).coachMarkTarget(CoachMarkTarget.NAV_TIMER, cornerRadius = 14.dp),
+          Modifier.weight(1f).coachMarkTarget(CoachMarkTarget.NAV_TIMER, cornerRadius = 100.dp),
         )
         NavItem(strings.navTasks, Icons.Outlined.CheckCircle, currentTab == ShipMasterTab.TASKS, { onSelectTab(ShipMasterTab.TASKS) }, Modifier.weight(1f))
         NavItem(strings.navHabits, Icons.Outlined.Loop, currentTab == ShipMasterTab.HABITS, { onSelectTab(ShipMasterTab.HABITS) }, Modifier.weight(1f))
         NavItem(strings.navReports, Icons.Outlined.BarChart, currentTab == ShipMasterTab.REPORTS, { onSelectTab(ShipMasterTab.REPORTS) }, Modifier.weight(1f))
+      }
+    }
+  } else {
+    Surface(color = palette.surface, modifier = Modifier.fillMaxWidth()) {
+      Column(modifier = Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = palette.border.copy(alpha = 0.85f))
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+          horizontalArrangement = Arrangement.SpaceEvenly,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          NavItem(strings.navPlanner, Icons.Outlined.CalendarToday, currentTab == ShipMasterTab.PLANNER, { onSelectTab(ShipMasterTab.PLANNER) }, Modifier.weight(1f))
+          NavItem(
+            strings.navTimer,
+            Icons.Outlined.Timer,
+            currentTab == ShipMasterTab.TIMER,
+            { onSelectTab(ShipMasterTab.TIMER) },
+            Modifier.weight(1f).coachMarkTarget(CoachMarkTarget.NAV_TIMER, cornerRadius = 14.dp),
+          )
+          NavItem(strings.navTasks, Icons.Outlined.CheckCircle, currentTab == ShipMasterTab.TASKS, { onSelectTab(ShipMasterTab.TASKS) }, Modifier.weight(1f))
+          NavItem(strings.navHabits, Icons.Outlined.Loop, currentTab == ShipMasterTab.HABITS, { onSelectTab(ShipMasterTab.HABITS) }, Modifier.weight(1f))
+          NavItem(strings.navReports, Icons.Outlined.BarChart, currentTab == ShipMasterTab.REPORTS, { onSelectTab(ShipMasterTab.REPORTS) }, Modifier.weight(1f))
+        }
       }
     }
   }
@@ -540,8 +596,14 @@ private fun NavItem(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val tint by animateColorAsState(if (selected) palette.monoPrimary else palette.textMuted, tween(200), label = "navTint")
-  val pill by animateColorAsState(if (selected) palette.monoSoft else Color.Transparent, tween(220), label = "navPill")
+  val activePillColor = if (isGlass) {
+    if (palette.isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.90f)
+  } else {
+    palette.monoSoft
+  }
+  val pill by animateColorAsState(if (selected) activePillColor else Color.Transparent, tween(220), label = "navPill")
   val pillWidth by animateDpAsState(
     targetValue = if (selected) 48.dp else 18.dp,
     animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),

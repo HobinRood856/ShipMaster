@@ -50,9 +50,12 @@ import androidx.compose.ui.unit.dp
 import com.shipmaster.app.R
 import com.shipmaster.app.data.prefs.AppLanguage
 import com.shipmaster.app.data.prefs.ThemeMode
+import com.shipmaster.app.data.prefs.ThemeStyle
 import com.shipmaster.app.data.prefs.UserSettings
 import com.shipmaster.app.domain.jalali.JalaliCalendar
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
+import com.shipmaster.app.ui.components.ThemeStyleCard
 import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
 
@@ -62,6 +65,7 @@ fun SettingsScreen(
   onBack: () -> Unit,
   onSelectLanguage: (AppLanguage) -> Unit,
   onSelectThemeMode: (ThemeMode) -> Unit,
+  onSelectThemeStyle: (ThemeStyle) -> Unit = {},
   onChangePlannerHours: (Int, Int) -> Unit,
   onToggleSyncTimerToActual: (Boolean) -> Unit,
   onToggleSyncHabitPlanToLog: (Boolean) -> Unit,
@@ -92,7 +96,7 @@ fun SettingsScreen(
   }
 
   LazyColumn(
-    modifier = modifier.fillMaxSize().background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -113,10 +117,7 @@ fun SettingsScreen(
     }
 
     item(key = "appearance") {
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+      GlassAwareCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -133,15 +134,32 @@ fun SettingsScreen(
             selectedIndex = settings.themeMode.ordinal,
             onSelect = { onSelectThemeMode(ThemeMode.entries[it]) },
           )
+
+          Text(strings.themeStyleLabel, style = MaterialTheme.typography.titleMedium, color = palette.textPrimary)
+          Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ThemeStyleCard(
+              title = strings.themeStyleMinimal,
+              subtitle = strings.themeStyleMinimalDesc,
+              previewGlass = false,
+              selected = settings.themeStyle == ThemeStyle.MINIMAL,
+              onClick = { onSelectThemeStyle(ThemeStyle.MINIMAL) },
+              modifier = Modifier.weight(1f),
+            )
+            ThemeStyleCard(
+              title = strings.themeStyleLiquidGlass,
+              subtitle = strings.themeStyleLiquidGlassDesc,
+              previewGlass = true,
+              selected = settings.themeStyle == ThemeStyle.LIQUID_GLASS,
+              onClick = { onSelectThemeStyle(ThemeStyle.LIQUID_GLASS) },
+              modifier = Modifier.weight(1f),
+            )
+          }
         }
       }
     }
 
     item(key = "planner_hours") {
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+      GlassAwareCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -167,10 +185,7 @@ fun SettingsScreen(
     }
 
     item(key = "sync") {
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+      GlassAwareCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,10 +211,7 @@ fun SettingsScreen(
     }
 
     item(key = "widgets_guide") {
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+      GlassAwareCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -220,10 +232,7 @@ fun SettingsScreen(
     }
 
     item(key = "about_contact") {
-      Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = palette.surface,
-        border = BorderStroke(1.dp, palette.border),
+      GlassAwareCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
       ) {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {

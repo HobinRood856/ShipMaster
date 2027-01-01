@@ -57,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,10 +68,12 @@ import com.shipmaster.app.data.db.ActualBlockEntity
 import com.shipmaster.app.data.db.PlanBlockEntity
 import com.shipmaster.app.data.db.PlanReviewStatus
 import com.shipmaster.app.data.db.PlanTargetType
+import com.shipmaster.app.data.prefs.ThemeStyle
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.domain.planner.PlannerAnalytics
 import com.shipmaster.app.service.ActiveTimerUiState
 import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.MonthlyCalendarHeatmap
 import com.shipmaster.app.ui.components.PulsingLiveDot
@@ -80,6 +83,7 @@ import com.shipmaster.app.ui.i18n.LocalStrings
 import com.shipmaster.app.ui.onboarding.CoachMarkTarget
 import com.shipmaster.app.ui.onboarding.coachMarkTarget
 import com.shipmaster.app.ui.theme.LocalShipMasterPalette
+import com.shipmaster.app.ui.theme.LocalThemeStyle
 import com.shipmaster.app.ui.theme.onSubjectColor
 import com.shipmaster.app.ui.theme.subjectColor
 import com.shipmaster.app.ui.theme.subjectSoftColor
@@ -129,6 +133,7 @@ fun PlannerScreen(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
 
   var showPlanEditor by remember { mutableStateOf(false) }
@@ -165,9 +170,7 @@ fun PlannerScreen(
   }
 
   LazyColumn(
-    modifier = modifier
-      .fillMaxSize()
-      .background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -443,10 +446,8 @@ fun PlannerScreen(
 
       PlannerGranularity.MONTH -> {
         item(key = "month_calendar") {
-          Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = palette.surface,
-            border = BorderStroke(1.dp, palette.border),
+          GlassAwareCard(
+            cornerRadius = 24.dp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
           ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -598,13 +599,12 @@ private fun WeekQuickStrip(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val labels = remember(strings.isPersian) { JalaliCalendar.weekdayShortLabels(strings.isPersian) }
 
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
+  GlassAwareCard(
+    cornerRadius = 20.dp,
     modifier = modifier.fillMaxWidth(),
   ) {
     Row(
@@ -665,12 +665,11 @@ private fun DayAdherenceSummaryCard(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
 
-  Surface(
-    shape = RoundedCornerShape(22.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
+  GlassAwareCard(
+    cornerRadius = 22.dp,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -725,6 +724,7 @@ private fun DayTimelineGridCard(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val hourHeight = 62.dp
   val totalHours = (endHour - startHour).coerceAtLeast(4)
@@ -739,10 +739,8 @@ private fun DayTimelineGridCard(
     PlannerAnalytics.assignLanes(actuals, { it.startMinuteOfDay }, { it.endMinuteOfDay })
   }
 
-  Surface(
-    shape = RoundedCornerShape(24.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
+  GlassAwareCard(
+    cornerRadius = 24.dp,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.padding(12.dp)) {
@@ -794,7 +792,7 @@ private fun DayTimelineGridCard(
                     .fillMaxHeight()
                     .clickable { onTapEmptySlot(h * 60, mode == DayTimelineMode.ACTUAL) },
                 ) {
-                  HorizontalDivider(color = palette.border.copy(alpha = 0.65f))
+                  HorizontalDivider(color = palette.border.copy(alpha = if (isGlass) 0.22f else 0.65f))
                 }
                 if (mode == DayTimelineMode.COMPARE) {
                   Spacer(modifier = Modifier.width(6.dp))
@@ -804,7 +802,7 @@ private fun DayTimelineGridCard(
                       .fillMaxHeight()
                       .clickable { onTapEmptySlot(h * 60, true) },
                   ) {
-                    HorizontalDivider(color = palette.border.copy(alpha = 0.65f))
+                    HorizontalDivider(color = palette.border.copy(alpha = if (isGlass) 0.22f else 0.65f))
                   }
                 }
               }
@@ -904,6 +902,7 @@ private fun TimelinePlanChip(
   onClick: () -> Unit,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val clampedStart = max(plan.startMinuteOfDay, startMin)
   val clampedEnd = plan.endMinuteOfDay.coerceAtMost(endMin)
@@ -914,7 +913,12 @@ private fun TimelinePlanChip(
   val laneWidth = containerWidth / laneCount
   val xOffset = laneWidth * lane
   val baseColor = subjectColor(plan.colorSnapshotArgb, palette.isDark)
-  val softBg = subjectSoftColor(plan.colorSnapshotArgb, palette.isDark)
+  val rawSoftBg = subjectSoftColor(plan.colorSnapshotArgb, palette.isDark)
+  val softBg = if (isGlass) {
+    rawSoftBg.compositeOver(if (palette.isDark) Color(0xFF0E1526) else Color(0xFFF3F7FC))
+  } else {
+    rawSoftBg
+  }
 
   Surface(
     shape = RoundedCornerShape(12.dp),
@@ -984,6 +988,7 @@ private fun TimelineActualChip(
   onClick: () -> Unit,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val clampedStart = max(actual.startMinuteOfDay, startMin)
   val clampedEnd = actual.endMinuteOfDay.coerceAtMost(endMin)
@@ -1038,14 +1043,14 @@ private fun PlanAgendaRow(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val c = subjectColor(plan.colorSnapshotArgb, palette.isDark)
 
-  Surface(
-    shape = RoundedCornerShape(18.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
-    modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable(onClick = onReview),
+  GlassAwareCard(
+    cornerRadius = 18.dp,
+    onClick = onReview,
+    modifier = modifier.fillMaxWidth(),
   ) {
     Row(
       modifier = Modifier.padding(14.dp),
@@ -1116,6 +1121,7 @@ private fun WeekScheduleGridCard(
   modifier: Modifier = Modifier,
 ) {
   val palette = LocalShipMasterPalette.current
+  val isGlass = LocalThemeStyle.current == ThemeStyle.LIQUID_GLASS
   val strings = LocalStrings.current
   val labels = remember(strings.isPersian) { JalaliCalendar.weekdayShortLabels(strings.isPersian) }
   val hourHeight = 36.dp
@@ -1123,10 +1129,8 @@ private fun WeekScheduleGridCard(
   val gridHeight = hourHeight * totalHours
   val startMin = startHour * 60
 
-  Surface(
-    shape = RoundedCornerShape(24.dp),
-    color = palette.surface,
-    border = BorderStroke(1.dp, palette.border),
+  GlassAwareCard(
+    cornerRadius = 24.dp,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.padding(10.dp)) {

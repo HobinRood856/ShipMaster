@@ -26,6 +26,11 @@ enum class ThemeMode {
   DARK,
 }
 
+enum class ThemeStyle {
+  MINIMAL,
+  LIQUID_GLASS,
+}
+
 enum class TodoViewType {
   TODAY,
   ALL,
@@ -46,6 +51,7 @@ enum class TodoSortMode {
 data class UserSettings(
   val language: AppLanguage = AppLanguage.PERSIAN,
   val themeMode: ThemeMode = ThemeMode.SYSTEM,
+  val themeStyle: ThemeStyle = ThemeStyle.MINIMAL,
   val homeViewType: TodoViewType = TodoViewType.TODAY,
   val homeCategoryId: Long? = null,
   val homeShowCompleted: Boolean = true,
@@ -139,6 +145,7 @@ class PreferencesRepository(private val context: Context) {
   private object Keys {
     val LANGUAGE = stringPreferencesKey("language")
     val THEME_MODE = stringPreferencesKey("theme_mode")
+    val THEME_STYLE = stringPreferencesKey("theme_style")
     val HOME_VIEW_TYPE = stringPreferencesKey("home_view_type")
     val HOME_CATEGORY_ID = longPreferencesKey("home_category_id")
     val HOME_SHOW_COMPLETED = booleanPreferencesKey("home_show_completed")
@@ -163,6 +170,7 @@ class PreferencesRepository(private val context: Context) {
     UserSettings(
       language = enumOrDefault(prefs[Keys.LANGUAGE], AppLanguage.PERSIAN),
       themeMode = enumOrDefault(prefs[Keys.THEME_MODE], ThemeMode.SYSTEM),
+      themeStyle = enumOrDefault(prefs[Keys.THEME_STYLE], ThemeStyle.MINIMAL),
       homeViewType = if (viewType == TodoViewType.CATEGORY && rawCatId <= 0L) TodoViewType.TODAY else viewType,
       homeCategoryId = rawCatId.takeIf { it > 0L },
       homeShowCompleted = prefs[Keys.HOME_SHOW_COMPLETED] ?: true,
@@ -202,6 +210,10 @@ class PreferencesRepository(private val context: Context) {
 
   suspend fun setThemeMode(mode: ThemeMode) {
     context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+  }
+
+  suspend fun setThemeStyle(style: ThemeStyle) {
+    context.dataStore.edit { it[Keys.THEME_STYLE] = style.name }
   }
 
   suspend fun setHomeView(viewType: TodoViewType, categoryId: Long? = null) {

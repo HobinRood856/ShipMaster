@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.3.0-09090B?style=flat-square" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.4.0-09090B?style=flat-square" alt="Version" />
   <img src="https://img.shields.io/badge/license-MIT-09090B?style=flat-square" alt="MIT License" />
   <img src="https://img.shields.io/badge/platform-Android%208.0%2B-09090B?style=flat-square" alt="Android 8.0+" />
   <img src="https://img.shields.io/badge/language-Kotlin%20%2F%20Compose-09090B?style=flat-square" alt="Kotlin / Jetpack Compose" />
@@ -35,7 +35,24 @@ Built by **Hobin Rood** (هابین رود).
 - **Habits** — Daily check-in with proportional color shading, streaks, custom minutes, and optional link to a Subject.
 - **Reports & Export** — Plan-vs-Actual adherence score, dual comparison bars, missed-block reflection log, Jalali CSV & multi-sheet XLSX export, and Weekly / Monthly / Yearly heatmaps.
 - **10 Responsive Home Screen Widgets** — Built with Jetpack Glance (`SizeMode.Exact`) and dynamic `WidgetTypography` scaling so text and charts stay crisp and large when resized.
-- **Bilingual First-Run & Animated Intro** — Short steering-wheel intro animation followed by a bilingual English / فارسی language picker on first install.
+- **Bilingual First-Run & Interactive Walkthrough** — Short steering-wheel intro animation, English / فارسی language picker, and a 7-step spotlight coach-mark tutorial (replayable anytime from Settings).
+- **Custom Dates & Sound Reminders** — Jalali calendar picker, optional due time, notification reminders (at time, 10m, 30m, 1h, 1d before) with per-channel sound toggle, Done/Snooze actions, and reboot persistence.
+- **Minimal & Liquid Glass Themes** — Switch between classic Minimal Black & White and translucent **Liquid Glass** (Light & Dark) with a floating glass capsule dock and smooth tab/chart animations.
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/01_planner_compare_dark.png" width="190" alt="Planner Compare Dark" />
+  <img src="docs/screenshots/02_planner_week_light.png" width="190" alt="Planner Week Light" />
+  <img src="docs/screenshots/03_timer_focus_dark.png" width="190" alt="Timer Focus Dark" />
+  <img src="docs/screenshots/04_tasks_light.png" width="190" alt="Tasks Light" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/05_habits_dark.png" width="190" alt="Habits Dark" />
+  <img src="docs/screenshots/06_reports_compare_light.png" width="190" alt="Reports Compare Light" />
+  <img src="docs/screenshots/09_liquid_glass_planner_dark.png" width="190" alt="Liquid Glass Dark" />
+  <img src="docs/screenshots/10_liquid_glass_habits_light.png" width="190" alt="Liquid Glass Light" />
+</p>
 
 ## 🛠 Tech Stack
 
@@ -47,7 +64,7 @@ Built by **Hobin Rood** (هابین رود).
 
 ## 🏷 Versioning
 
-This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current release: **`v1.3.0`** (`versionCode = 5`, `versionName = "1.3.0"` in `app/build.gradle.kts`). See [CHANGELOG.md](CHANGELOG.md).
+This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`). Current release: **`v1.4.0`** (`versionCode = 6`, `versionName = "1.4.0"` in `app/build.gradle.kts`). See [CHANGELOG.md](CHANGELOG.md).
 
 ## 🚀 Build & Test
 

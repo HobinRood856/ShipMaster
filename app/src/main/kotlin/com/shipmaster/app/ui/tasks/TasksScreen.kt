@@ -113,6 +113,7 @@ import com.shipmaster.app.domain.reminder.ReminderTimeCalculator
 import com.shipmaster.app.service.TaskReminderScheduler
 import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.CategoryLogo
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.JalaliDatePickerDialog
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.ShipMasterEaseOut
@@ -161,9 +162,7 @@ fun TasksScreen(
   var editingTodo by remember { mutableStateOf<TodoTaskEntity?>(null) }
 
   LazyColumn(
-    modifier = modifier
-      .fillMaxSize()
-      .background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -512,10 +511,8 @@ private fun TodoBundleCard(
   var subTitle by remember(todo.id) { mutableStateOf("") }
   var subEst by remember(todo.id) { mutableStateOf("") }
 
-  Surface(
-    shape = RoundedCornerShape(20.dp),
-    color = if (todo.isCompleted) palette.surfaceSubtle.copy(alpha = 0.7f) else palette.surface,
-    border = BorderStroke(1.dp, palette.border),
+  GlassAwareCard(
+    cornerRadius = 20.dp,
     modifier = modifier
       .fillMaxWidth()
       .animateContentSize(spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)),

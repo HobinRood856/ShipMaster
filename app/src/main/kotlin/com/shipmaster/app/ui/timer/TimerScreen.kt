@@ -85,6 +85,7 @@ import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.service.ActiveTimerUiState
 import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
 import com.shipmaster.app.ui.components.CategoryLogo
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.PulsingLiveDot
 import com.shipmaster.app.ui.components.SubjectEditorSheet
 import com.shipmaster.app.ui.components.bounceClick
@@ -151,9 +152,7 @@ fun TimerScreen(
   val subProgress = selectedSubtodo?.id?.let { uiState.subTodoProgressMap[it] }
 
   LazyColumn(
-    modifier = modifier
-      .fillMaxSize()
-      .background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -262,10 +261,10 @@ fun TimerScreen(
             label = "statusColor",
           )
 
-          Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = palette.surface,
-            border = BorderStroke(if (isRunning) 1.5.dp else 1.dp, if (isRunning) accentColor.copy(alpha = 0.6f) else palette.border),
+          GlassAwareCard(
+            cornerRadius = 28.dp,
+            tintColor = if (isRunning) accentColor else null,
+            emphasized = isRunning,
             modifier = Modifier
               .fillMaxWidth()
               .padding(horizontal = 20.dp)
@@ -464,10 +463,8 @@ fun TimerScreen(
 
       if (uiState.todayEntries.isEmpty()) {
         item(key = "sessions_empty") {
-          Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = palette.surface,
-            border = BorderStroke(1.dp, palette.border),
+          GlassAwareCard(
+            cornerRadius = 18.dp,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
           ) {
             Text(strings.noSessionsToday, style = MaterialTheme.typography.bodyMedium, color = palette.textMuted, modifier = Modifier.padding(20.dp))

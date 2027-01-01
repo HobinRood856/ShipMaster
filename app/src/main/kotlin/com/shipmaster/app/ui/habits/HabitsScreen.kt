@@ -68,6 +68,7 @@ import com.shipmaster.app.data.db.SubjectLogoType
 import com.shipmaster.app.domain.color.SubjectColorPalette
 import com.shipmaster.app.domain.jalali.JalaliCalendar
 import com.shipmaster.app.ui.components.AnimatedCapsuleProgressBar
+import com.shipmaster.app.ui.components.GlassAwareCard
 import com.shipmaster.app.ui.components.HabitLogo
 import com.shipmaster.app.ui.components.MonochromePillSegmentBar
 import com.shipmaster.app.ui.components.ShipMasterEaseOut
@@ -102,7 +103,7 @@ fun HabitsScreen(
   var loggingItem by remember { mutableStateOf<TodayHabitItem?>(null) }
 
   LazyColumn(
-    modifier = modifier.fillMaxSize().background(palette.background),
+    modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding() + 12.dp,
       bottom = contentPadding.calculateBottomPadding() + 28.dp,
@@ -176,10 +177,8 @@ fun HabitsScreen(
     } else if (subTab == 0) {
       // Overall progress hero bar
       item(key = "progress_hero") {
-        Surface(
-          shape = RoundedCornerShape(22.dp),
-          color = palette.surface,
-          border = BorderStroke(1.dp, palette.border),
+        GlassAwareCard(
+          cornerRadius = 22.dp,
           modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         ) {
           Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -206,10 +205,11 @@ fun HabitsScreen(
           animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMedium),
           label = "habitCheckScale",
         )
-        Surface(
-          shape = RoundedCornerShape(20.dp),
-          color = palette.surface,
-          border = BorderStroke(1.dp, if (item.isDone) c.copy(alpha = 0.5f) else palette.border),
+        GlassAwareCard(
+          cornerRadius = 20.dp,
+          tintColor = if (item.isDone) c else null,
+          emphasized = item.isDone,
+          onClick = { loggingItem = item },
           modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
@@ -217,9 +217,7 @@ fun HabitsScreen(
               fadeInSpec = tween(220, easing = ShipMasterEaseOut),
               fadeOutSpec = tween(150),
               placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-            )
-            .clip(RoundedCornerShape(20.dp))
-            .clickable { loggingItem = item },
+            ),
         ) {
           Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -281,10 +279,12 @@ fun HabitsScreen(
     } else {
       items(uiState.allHabits, key = { "manage_${it.id}" }) { h ->
         val c = subjectColor(h.colorArgb, palette.isDark)
-        Surface(
-          shape = RoundedCornerShape(18.dp),
-          color = palette.surface,
-          border = BorderStroke(1.dp, palette.border),
+        GlassAwareCard(
+          cornerRadius = 18.dp,
+          onClick = {
+            editingHabit = h
+            showEditor = true
+          },
           modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
@@ -292,12 +292,7 @@ fun HabitsScreen(
               fadeInSpec = tween(220, easing = ShipMasterEaseOut),
               fadeOutSpec = tween(150),
               placementSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-            )
-            .clip(RoundedCornerShape(18.dp))
-            .clickable {
-              editingHabit = h
-              showEditor = true
-            },
+            ),
         ) {
           Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HabitLogo(habit = h, size = 40.dp)

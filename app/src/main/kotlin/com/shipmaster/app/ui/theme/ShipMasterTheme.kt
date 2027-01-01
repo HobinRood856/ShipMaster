@@ -22,6 +22,7 @@ import androidx.core.view.WindowCompat
 import com.shipmaster.app.R
 import com.shipmaster.app.data.prefs.AppLanguage
 import com.shipmaster.app.data.prefs.ThemeMode
+import com.shipmaster.app.data.prefs.ThemeStyle
 import com.shipmaster.app.domain.color.SubjectColorScale
 
 val VazirmatnFontFamily = FontFamily(
@@ -65,6 +66,50 @@ data class ShipMasterPalette(
 
 val LocalShipMasterPalette = staticCompositionLocalOf {
   buildMonochromePalette(isDark = false)
+}
+
+val LocalThemeStyle = staticCompositionLocalOf {
+  ThemeStyle.MINIMAL
+}
+
+fun buildLiquidGlassPalette(isDark: Boolean): ShipMasterPalette = if (isDark) {
+  ShipMasterPalette(
+    background = Color(0xFF060911),
+    surface = Color(0x1EFFFFFF),
+    surfaceSubtle = Color(0x12FFFFFF),
+    cellEmpty = Color(0x1CFFFFFF),
+    border = Color(0x38FFFFFF),
+    borderStrong = Color(0x66FFFFFF),
+    textPrimary = Color(0xFFFFFFFF),
+    textSecondary = Color(0xFFD7DCE8),
+    textMuted = Color(0xFF9AA3B8),
+    monoPrimary = Color(0xFFFFFFFF),
+    onMonoPrimary = Color(0xFF0A101D),
+    monoSoft = Color(0x2EFFFFFF),
+    danger = Color(0xFFFF7575),
+    success = Color(0xFF4ADE80),
+    warning = Color(0xFFFBBF24),
+    isDark = true,
+  )
+} else {
+  ShipMasterPalette(
+    background = Color(0xFFE7EEF6),
+    surface = Color(0xADFFFFFF),
+    surfaceSubtle = Color(0x70FFFFFF),
+    cellEmpty = Color(0x1E0F172A),
+    border = Color(0xD9FFFFFF),
+    borderStrong = Color(0xFFFFFFFF),
+    textPrimary = Color(0xFF0C1422),
+    textSecondary = Color(0xFF39465D),
+    textMuted = Color(0xFF66738B),
+    monoPrimary = Color(0xFF0C1422),
+    onMonoPrimary = Color(0xFFFFFFFF),
+    monoSoft = Color(0x99FFFFFF),
+    danger = Color(0xFFD63B3B),
+    success = Color(0xFF15803D),
+    warning = Color(0xFFD97706),
+    isDark = false,
+  )
 }
 
 fun buildMonochromePalette(isDark: Boolean): ShipMasterPalette = if (isDark) {
@@ -207,6 +252,7 @@ private fun buildTypography(isPersian: Boolean): Typography {
 @Composable
 fun ShipMasterTheme(
   themeMode: ThemeMode = ThemeMode.SYSTEM,
+  themeStyle: ThemeStyle = ThemeStyle.MINIMAL,
   language: AppLanguage = AppLanguage.PERSIAN,
   content: @Composable () -> Unit,
 ) {
@@ -215,7 +261,10 @@ fun ShipMasterTheme(
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
   }
-  val palette = buildMonochromePalette(isDark)
+  val palette = when (themeStyle) {
+    ThemeStyle.MINIMAL -> buildMonochromePalette(isDark)
+    ThemeStyle.LIQUID_GLASS -> buildLiquidGlassPalette(isDark)
+  }
   val colorScheme = if (isDark) {
     darkColorScheme(
       primary = palette.monoPrimary,
@@ -258,7 +307,10 @@ fun ShipMasterTheme(
     }
   }
 
-  CompositionLocalProvider(LocalShipMasterPalette provides palette) {
+  CompositionLocalProvider(
+    LocalShipMasterPalette provides palette,
+    LocalThemeStyle provides themeStyle,
+  ) {
     MaterialTheme(
       colorScheme = colorScheme,
       typography = buildTypography(language == AppLanguage.PERSIAN),

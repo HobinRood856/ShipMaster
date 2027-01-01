@@ -2,6 +2,19 @@
 
 All notable changes to **ShipMaster (ناخدا)** follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-31
+
+### Added
+- **Liquid Glass Design Style**: Added `ThemeStyle` (`MINIMAL` / `LIQUID_GLASS`) decoupled from Light/Dark mode so every theme works cleanly in both appearances while keeping subject colors vibrant and consistent.
+- **Ambient Liquid Backdrop & Glass Surfaces (`ShipMasterGlass.kt`)**: Slowly drifting radial aura mesh (hardware blur on Android 12+, smooth gradients on API 26–30), diagonal specular rim borders, top-edge inner reflection glints, and `GlassAwareCard` across Planner, Timer, Tasks, Habits, Reports, and Settings.
+- **Floating Glass Capsule Dock**: Rounded floating bottom navigation dock in Liquid Glass mode with balanced smoked/icy backing so scrolling content dims gracefully underneath.
+- **Live Style Preview Picker**: Side-by-side miniature live preview cards for **Minimal** and **Liquid Glass** in Settings.
+- **Liquid Glass Previews**: Added `LiquidGlassPreviews.kt` (`app/src/debug/`) and 3 curated preview screenshots in `docs/screenshots/`.
+
+### Fixed
+- Eliminated timeline divider bleed-through inside translucent Planner chips in Dark Liquid Glass mode.
+- Cleaned up a minor Kotlin safe-call warning in `CoachMarkTutorial.kt`.
+
 ## [1.3.0] - 2026-12-31
 
 ### Added
